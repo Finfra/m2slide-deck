@@ -7,3 +7,4 @@ agenda_card_mode: true              # agenda.html(/n/a) 을 markmap 대신 카�
 asset_mode: cdn                     # docs 발행용 CDN (vendor 미포함)
 
 contents_balance: center
+m2slide_version: 0.9.0

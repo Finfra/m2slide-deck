@@ -12,3 +12,4 @@ auto_layout_detect: true
 style:
   theContents:
     media_container_enlarge: width
+m2slide_version: 0.9.0
