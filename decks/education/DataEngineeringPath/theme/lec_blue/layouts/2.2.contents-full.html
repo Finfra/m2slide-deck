@@ -1,0 +1,21 @@
+<!-- @meta
+description: lec_blue 전체 높이 본문 슬라이드(contents-full). _contents 와 같은 머리·꼬리.
+slots:
+  - title
+  - content
+  - head_left
+  - head_right
+  - head_num
+-->
+<section class="layout-contents-full">
+  <div class="contents-header">
+    <span class="contents-num">{{head_num}}</span>
+    <h1 class="contents-title">{{title}}</h1>
+    <div class="contents-divider"></div>
+  </div>
+  <div class="contents-head-bar">
+    <div class="contents-head-left">{{head_left}}</div>
+    <div class="contents-head-right">{{head_right}}</div>
+  </div>
+  <div class="contents-body">{{content}}</div>
+</section>

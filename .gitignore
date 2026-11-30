@@ -22,6 +22,8 @@ Icon
 !decks/agentic-ai/VSCodeMarkdownGit/slide/
 # 예외 — ArchivesHomepage 도 같은 이유로 빌드본을 올린다 (2026.11.13 공개 요청)
 !decks/agentic-ai/ArchivesHomepage/slide/
+# 예외 — DataEngineeringPath 는 링크로만 여는 덱이라 빌드본을 올린다(갤러리 카드 없음 · prj42a#Req11, 2026.11.30)
+!decks/education/DataEngineeringPath/slide/
 # EPUB·PDF 도 빌드 산출물 (재생성 가능)
 *.epub
 *.pdf

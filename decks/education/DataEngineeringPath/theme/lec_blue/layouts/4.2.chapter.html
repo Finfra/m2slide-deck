@@ -1,0 +1,24 @@
+<!-- @meta
+description: lec_blue 절 표지(Day N 표지) — default_lec 4.2.chapter 판. 저울 그림 배경은 slide.css 가 칠한다. 덱 버전은 전체 표지(_cover)에만 한 번 — 일차 표지에는 넣지 않는다 (2026.11.27 피드백 «버전은 처음 표지에 한번만»)
+recommended_for:
+  - Day N 표지 (각 일차 첫 장)
+not_recommended_for:
+  - 일반 본문 슬라이드 (_contents 사용)
+  - 전체 강의 표지 (_cover 사용)
+slots:
+  - part
+  - title
+  - content
+example: |
+  ::: part
+  Day 1.
+  :::
+-->
+<section class="layout-chapter">
+  <div class="chapter-part">{{part}}</div>
+  <div class="chapter-header">
+    <h1 class="chapter-title">{{title}}</h1>
+    <div class="chapter-divider"></div>
+  </div>
+  <div class="chapter-body">{{content}}</div>
+</section>

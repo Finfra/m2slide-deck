@@ -1,0 +1,98 @@
+/* Data Engineering Path 교안 덱 전용 CSS — _config.yml `extra_css: deck.css` 로 테마(lec_blue) 뒤에 로드 (2026.11.26)
+   목적: htmlart 도해의 기본색(회색 상자·검정 글자·주황/빨강 비교 제목·보라/초록 보조색)을
+   고객 양식 색(파랑 #3F63A1·#2B4A80 · 코랄 #E8604C · 연파랑 #DCE3F2 · 남색 글자 #1F2A44)으로 맞춘다.
+   테마 파일(lecture/theme/lec_blue)은 원본과 동일하게 둔다 — 진행 막대·꼬리말 여백·표 줄무늬·본문 쪽 제목 높이는 테마가 처리한다(2026.11.26 임시 보정 6~9 제거). */
+
+.reveal .m2-htmlart {
+  --htmlart-accent: #3F63A1;
+  --htmlart-accent-2: #E8604C;
+  --htmlart-accent-3: #2B4A80;
+  --htmlart-accent-4: #6F8BC2;
+  --htmlart-accent-5: #232F4B;
+  --htmlart-accent-6: #C9493A;
+  /* --htmlart-fg 는 «본문 글자색» 이 아니라 «강조색(accent) 채움 위 글자색» 이다 — m2slide nodeBox(accentBg)·
+     밴드·탭·번호 원이 이 값으로 글자를 칠한다. 기본 테마(default_lec)는 강조색이 노랑(#F5C518)이라 검정이 맞았지만,
+     양식 강조색은 진파랑(#3F63A1)이라 남색 글자를 두면 진한 바탕에 진한 글자가 된다 → 흰색 (2026.11.26) */
+  --htmlart-fg: #FFFFFF;
+  --htmlart-surface: #EEF2F9;
+  --htmlart-box-border: rgba(63, 99, 161, 0.35);
+  --htmlart-arrow: rgba(43, 74, 128, 0.65);
+  color: #1F2A44;
+}
+
+/* 예외 — callout 중심 글자·줄기, annotate 라벨은 강조색 채움이 아니라 연한 바탕 위에 --htmlart-fg 를 쓴다 → 남색 유지 */
+.reveal .m2-htmlart.htmlart-callout,
+.reveal .m2-htmlart.htmlart-annotate {
+  --htmlart-fg: #1F2A44;
+}
+
+/* chevron — 첫 칸이 강조색 60% 농도라 #3F63A1 이면 흰 글자 대비 2.6:1 로 흐림 → 진파랑으로 낮춰 첫 칸도 3:1 이상 */
+.reveal .m2-htmlart.htmlart-chevron { --htmlart-accent: #2B4A80; }
+
+.reveal .htmlart-compare {
+  --htmlart-compare-sub: #5B6685;
+  --htmlart-compare-head-left: #2B4A80;
+  --htmlart-compare-head-right: #E8604C;
+  --htmlart-compare-divider: rgba(63, 99, 161, 0.3);
+}
+
+/* 장 목차 markmap — 가지마다 다른 기본 무지개색(d3 category10)을 양식 파랑 계열로.
+   선 색은 SVG 속성(stroke="…")이라 CSS 가 이긴다 */
+.reveal svg.markmap {
+  --markmap-text-color: #1F2A44;
+  --markmap-a-color: #2B4A80;
+  --markmap-a-hover-color: #3F63A1;
+}
+.reveal svg.markmap .markmap-link { stroke: rgba(63, 99, 161, 0.55); }
+.reveal svg.markmap .markmap-node > line { stroke: #3F63A1; }
+.reveal svg.markmap .markmap-node > circle { stroke: #E8604C; }
+
+/* ===== 디자인 검수 반영 (2026.11.26) ===== */
+
+/* 1. 비교 상자(htmlart-compare) — 불릿 뒤 남는 높이만 받아 잘리던 것을 내용 높이만큼 펼친다 */
+.reveal .m2-htmlart.htmlart-compare {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  margin-bottom: 0.6em;
+}
+.reveal .m2-htmlart.htmlart-compare .htmlart-compare-grid { height: auto; }
+
+/* 2. 제목 — 번호(::before)와 제목을 flex 로 묶어 안의 코드·글자가 갈라지던 것을 블록 흐름으로 되돌린다 */
+.reveal section[class*="layout-"] > .title[data-head-num] {
+  display: block !important;
+  padding-left: 2.1em !important;
+  text-indent: -2.1em;
+  line-height: 1.2;
+}
+.reveal section[class*="layout-"] > .title[data-head-num]::before {
+  width: 1.2em;
+  text-align: right;
+  margin-right: 0.5em;
+  text-indent: 0;
+  vertical-align: baseline;
+  box-sizing: content-box;
+}
+.reveal .title code,
+.reveal .contents-title code {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  letter-spacing: 0;
+}
+
+/* 3. 링크 — 브라우저 기본 파랑(#0000EE) 대신 양식 진파랑 */
+.reveal a, .reveal a:visited { color: #2B4A80; text-decoration: underline; text-decoration-color: rgba(43, 74, 128, 0.35); }
+
+/* 4. 강조(strong) 앞머리 — 연한 회청색 → 진파랑 */
+.reveal .contents-body strong,
+.reveal .slides section strong { color: #2B4A80; }
+
+/* 5. (삭제 2026.11.26) 쉐브론 글자 흰색 강제 — 원인이 --htmlart-fg 오설정이라 위 변수 블록에서 일괄 해결 */
+
+/* 6. 마지막 장 라이선스 배지 — 꼬리말 막대(contents-head-bar, 하단 18px) 아래 좁은 띠에 놓여 막대 한계선을 넘던 것을
+   막대 위로 올린다. 마무리 장(layout-closing) 본문이 두 줄뿐이라 겹칠 내용이 없다 (2026.11.26, 넘침 감사 04-day4 #60) */
+.reveal .slides section.layout-closing .m2-license-badge { bottom: 52px; }

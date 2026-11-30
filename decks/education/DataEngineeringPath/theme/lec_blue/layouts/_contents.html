@@ -1,0 +1,21 @@
+<!-- @meta
+description: lec_blue 본문 슬라이드. 절 번호(head_num) + 코랄 막대 + 제목, 하단 꼬리말(head_left/head_right + 쪽 번호).
+slots:
+  - title
+  - content
+  - head_left
+  - head_right
+  - head_num
+-->
+<section class="layout-_contents">
+  <div class="contents-header">
+    <span class="contents-num">{{head_num}}</span>
+    <h1 class="contents-title">{{title}}</h1>
+    <div class="contents-divider"></div>
+  </div>
+  <div class="contents-head-bar">
+    <div class="contents-head-left">{{head_left}}</div>
+    <div class="contents-head-right">{{head_right}}</div>
+  </div>
+  <div class="contents-body">{{content}}</div>
+</section>

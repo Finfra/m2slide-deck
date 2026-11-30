@@ -1,0 +1,25 @@
+# Data Engineering Path 교안 — m2slide 렌더 설정
+theme: lec_blue   # 16:9 강의 양식 — 덱 안 theme/lec_blue (m2slide theme_local 사본)
+theme_default_layout: contents
+head_left: d2       # 좌 = 절(## N-M.)
+head_right: d1      # 우 = 일차(# N일차)
+head_number: short  # 좌 슬롯의 일차 접두 제거 — `1-2.` → `2.` (원고에서 떼지 않는다)
+palette: default
+extra_css: deck.css   # htmlart 색을 고객 양식(파랑·코랄)으로 — 덱 전용 (2026.11.26)
+slide_ratio: "16:9"
+cover_enabled: true
+toc_card_mode: true   # 목차를 고객 양식 2단 카드로 (lec_blue .layout-_cards · 2026.11.26)
+agenda_card_mode: group   # Agenda(/n/a) 를 일차별 카드 묶음으로 — 카드 안에 각 일차 목차 장의 절 링크
+cards_placeholder: false
+markmap_depth: 2
+chapter_markmap_depth: 3
+auto_layout_detect: true
+nav_indicator: page   # 16:9 고객 양식 — 마름모가 꼬리말 쪽 번호를 가려 숨김 (2026.11.26)
+animation:
+  default_transition: none
+  default_transition_speed: fast
+  default_background_transition: none
+style:
+  theContents:
+    media_container_enlarge: fit
+m2slide_version: 0.9.0

@@ -1,0 +1,1095 @@
+/* theme: lec_blue — 고객 지정 양식(파랑 + 코랄, 16:9) 강의 테마 (Issue475, Req10)
+ * 비공개 테마 — theme_local/ 은 .gitignore 라 저장소에 올라가지 않는다. 이름에 고객명을 쓰지 않는다.
+ * default_lec 를 extends(theme.yml)로 상속: layouts·palettes·img 는 체인에서 합쳐지고,
+ * slide.css 는 아래 @import 로 default_lec 를 먼저 깐 뒤 장식을 중화하고 양식을 입힌다.
+ *
+ * 양식 요소:
+ *   · 본문  — 좌상단 «절 번호(01) + 코랄 세로 막대 + 파랑 굵은 제목», 하단 꼬리말(좌: head_left / 우: head_right + 쪽 번호)
+ *   · 표지·절 표지 — 파랑 전면 배경 + 흰 글자
+ *   · 표 — 파랑 헤더 행 + 연파랑 첫 열 · 카드·htmlart — 연파랑/연코랄 박스
+ * 사용: _config.yml 에 `theme: lec_blue` · `slide_ratio: "16:9"` (+ 프로젝트 밖에 두면 `theme_dir:`)
+ */
+
+@import "../../theme/default_lec/slide.css";
+
+/* =========================================================================
+   1. 색 변수
+   ========================================================================= */
+:root {
+  --lb-blue: #3F63A1;
+  --lb-blue-dark: #2B4A80;
+  --lb-navy: #232F4B;
+  --lb-blue-soft: #DCE3F2;
+  --lb-coral: #E8604C;
+  --lb-coral-soft: #FCE3E0;
+  --lb-bg: #FFFFFF;                  /* 슬라이드 종이 — 무대(보라)와 갈려 쪽 경계가 보이도록 흰색 (2026.11.26) */
+  --lb-stage-bg: #E8E4F4;            /* 슬라이드 바깥 무대 — 밝은 보라. 고객 전달본(연청회 #E0E6EF 무대 + 흰 종이) 방식 */
+  --lb-text: #1F2A44;
+  --lb-muted: #5B6685;
+
+  /* 쪽마다 같아야 하는 값·덱이 바꾸는 값 — 덱 CSS 로 덮어쓰지 않고 이 변수만 바꾼다 (Issue477) */
+  --lb-title-font: 1.5em;          /* 본문 머리 제목·번호 글자 크기 */
+  --lb-title-lines: 2;             /* 머리 높이 = 제목 N줄 — 제목이 1줄이어도 본문 시작선이 같다 */
+  --lb-progress-color: var(--lb-blue);
+  --lb-progress-bg: rgba(63, 99, 161, 0.12);
+  --lb-progress-height: 4px;
+  --lb-th-bg: #4061A2;               /* 표 머리 행 배경 — 고객 양식: 진파랑 + 흰 글자 (2026.11.26 장별 대조) */
+  --lb-th-fg: #ffffff;
+  --lb-stripe-bg: #EEF2F9;           /* 표 줄무늬(짝수 행) */
+  --lb-bar-width: 6px;               /* 번호·제목 사이 코랄 막대 두께 — 고객본 실측 1920 폭 환산 5.5px (2026.11.26) */
+  --lb-bar-rise: 2em;                /* 막대가 번호 줄 위로 솟는 길이 — 고객본 막대는 쪽 위 끝에서 내려와 번호 글자 바닥에서 끝난다.
+                                        넉넉히 솟게 두고 쪽(section) 경계가 잘라 «위 끝에서 시작» 을 만든다 (2026.11.26 실측) */
+  --lb-footer-right-pad: 9em;        /* 꼬리말 문구와 쪽 번호 사이 여백 */
+  --lb-htmlart-min-font: 14;         /* htmlart 도식 글자 하한(화면 px) — 0 이면 끔 */
+  --m2-htmlart-min-font: var(--lb-htmlart-min-font);
+
+  --kn-accent: var(--lb-coral);
+  --kn-accent-soft: var(--lb-coral-soft);
+  --kn-text: var(--lb-text);
+  --kn-page-num-color: var(--lb-blue);
+  --m2-card-title-bg: var(--lb-blue);
+  --m2-card-title-fg: #ffffff;
+  --m2-card-body-bg: var(--lb-blue-soft);
+  --m2-card-border: rgba(63, 99, 161, 0.35);
+  --m2-media-border: rgba(63, 99, 161, 0.55);
+  --m2-accent-1: var(--lb-blue);
+  --m2-accent-2: var(--lb-coral);
+}
+
+/* 무대(슬라이드 바깥 letterbox)는 보라, 슬라이드 종이는 흰색 — 둘이 같은 색이면 쪽 경계가 사라진다 (2026.11.26)
+   body padding(outer letterbox)까지 칠하려 html·body 도 같이 칠한다. 인쇄(print-pdf)는 종이만 남긴다 */
+html:not(.print-pdf), html:not(.print-pdf) body { background: var(--lb-stage-bg) !important; }
+.reveal { background: var(--lb-stage-bg); color: var(--lb-text); }
+html.print-pdf .reveal { background: var(--lb-bg); }
+.reveal .slides { color: var(--lb-text); }
+.reveal .slides section[class*="layout-"] { background-color: var(--lb-bg); }
+
+/* =========================================================================
+   2. default_lec 장식 중화 — 노랑 브러시(hr.png)·마스코트·제목 밑줄 전부 끈다
+   ========================================================================= */
+.reveal section[class*="layout-"]::before,
+.reveal section[class*="layout-"]::after,
+.reveal section[class*="layout-"] h1::after,
+.reveal section[class*="layout-"] > .title::after,
+.reveal section[class*="layout-"] .cover-title::after,
+.reveal section[class*="layout-"] .contents-title::after,
+.reveal section[class*="layout-"] .chapter-title::after,
+.reveal section[class*="layout-"] .chapter-toc-title::after,
+.reveal section[class*="layout-"] .exercise-title::after,
+.reveal section[class*="layout-"] .blank-title::after,
+.reveal section[class*="layout-"] .closing-title::after,
+.reveal section[class*="layout-"] .summary-title::after,
+.reveal section[class*="layout-"] .toc-title::after,
+.reveal section.layout-split-image-text .split-header > .title::after,
+.reveal section[class*="layout-"] > .contents-head-bar::after,
+.reveal section.layout-_agenda::before {
+  content: none !important;
+  display: none !important;
+  background-image: none !important;
+}
+
+.reveal section[class*="layout-"],
+.reveal section[class*="layout-"] > .title {
+  background-image: none;
+}
+
+/* =========================================================================
+   3. 본문 머리 — «01 | 제목»
+   본문·실습·정리·마무리(layout-exercise·exercise-small·summary·closing)가 같은 머리 구조(layouts/ 의 contents-header)를 쓴다.
+   머리는 위에 고정하고 높이를 제목 줄 수(--lb-title-lines)로 고정한다 — 제목이 1줄이든 2줄이든 본문 시작선이 같다.
+   ========================================================================= */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-header {
+  display: flex;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 0.72em;                         /* 막대 → 제목 간격 — .title[data-head-num] 과 같은 값 */
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: var(--lb-title-font, 1.5em) !important;
+  height: calc(1em * (var(--lb-title-lines, 2) * 1.15 + 0.1));
+  overflow: visible;
+}
+
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-num {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  font-weight: 800;
+  font-size: 1em;
+  line-height: 1.2;
+  padding: 0.1em 0.52em 0.1em 0;     /* 번호 → 막대 간격 — .title[data-head-num] 과 같은 값 */
+  color: var(--lb-blue);
+  letter-spacing: 0;
+  position: relative;
+}
+/* 코랄 세로 막대 — 번호 줄 높이만큼 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-num::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: calc(0.15em - var(--lb-bar-rise));
+  bottom: 0.15em;
+  width: var(--lb-bar-width);
+  background: var(--lb-coral);
+}
+/* 번호가 없는 절(`{{head_num}}` 빈 값)은 번호·막대 자리를 접는다 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-num:empty {
+  display: none;
+}
+
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-title,
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) > .title {
+  color: var(--lb-blue);
+  font-weight: 800;
+  text-align: left !important;
+  margin: 0 !important;
+  padding: 0.1em 0 !important;
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--lb-title-font, 1.5em) !important;
+  line-height: 1.2;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-header > .contents-title {
+  font-size: 1em !important; /* 글자 크기는 .contents-header 가 정한다(머리 높이와 같은 em 기준) */
+}
+/* section 직속 제목은 세로 flex 의 자식 — grow 하면 본문 높이를 빼앗아 htmlart 가 축소·잘림(2026.11.26)
+   (쪽마다 제목 y 65~340px 로 튀던 원인). 가로로 늘리는 flex: 1 은 .contents-header 안(.contents-title)에만 의미가 있다.
+   제목 높이도 --lb-title-lines 줄로 고정해 본문 시작선이 쪽마다 같다 */
+.reveal section[class*="layout-"] > .title {
+  flex: 0 0 auto !important;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) > .title {
+  height: calc(1em * (var(--lb-title-lines, 2) * 1.15 + 0.1)); /* 1em = 제목 자신의 글자 크기 — 줄 수 초과분은 본문을 밀지 않는다 */
+  box-sizing: border-box;
+}
+
+/* 번호 — 제목이 본문 밖으로 올라간 슬라이드(h3 등)는 .title[data-head-num] 으로 번호를 그린다 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) > .title[data-head-num] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.72em;                         /* 막대 → 제목 간격 — 고객본 비율(글자 높이의 약 0.97배) */
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) > .title[data-head-num]::before {
+  content: attr(data-head-num) !important;
+  display: inline-block !important;
+  position: static !important;
+  background: none !important;
+  height: auto !important;
+  width: auto !important;
+  color: var(--lb-blue);
+  font-weight: 800;
+  padding-right: 0.52em;               /* 번호 → 막대 간격 — 고객본 비율(글자 높이의 약 0.89배) */
+  border-right: var(--lb-bar-width) solid var(--lb-coral);
+  line-height: 1.1;
+  /* 막대를 번호 위로 솟게 — 위 패딩만큼 막대(border)가 길어지고, 같은 값의 음수 margin 으로 글자 자리는 그대로 */
+  padding-top: var(--lb-bar-rise);
+  margin-top: calc(-1 * var(--lb-bar-rise));
+}
+
+/* default_lec 의 실습·정리·마무리 전용 장식 중화 — 마스코트 배경·가운데 정렬·본문 좌여백(13%)·머리 패딩이
+   본문과 다른 시작선(x≈194·98)을 만들었다. 본문과 같은 시작선(section 패딩)으로 되돌린다 */
+.reveal section.layout-exercise,
+.reveal section.layout-exercise-small,
+.reveal section.layout-summary,
+.reveal section.layout-closing {
+  background-image: none !important;
+  background-color: var(--lb-bg);
+  text-align: left;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.reveal section:is(.layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) > div.contents-body {
+  padding-left: 0;
+  padding-right: 0;
+  align-self: stretch;
+  margin: 0;
+  text-align: left;
+}
+
+/* =========================================================================
+   4. 하단 꼬리말 — head-bar 를 아래로 내린다 (좌: head_left, 우: head_right + 쪽 번호)
+   ========================================================================= */
+.reveal section[class*="layout-"] > .contents-head-bar {
+  position: absolute !important;
+  left: 56px;
+  right: 56px;
+  bottom: 18px;
+  top: auto !important;
+  height: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0 0 0;
+  margin: 0;
+  border-top: 1px solid rgba(63, 99, 161, 0.25);
+  font-size: 0.5em;
+  color: var(--lb-muted);
+  z-index: 50;
+}
+.reveal section[class*="layout-"] > .contents-head-bar > .contents-head-left,
+.reveal section[class*="layout-"] > .contents-head-bar > .contents-head-right {
+  position: static !important;
+  font-size: 1em;
+  color: var(--lb-muted);
+  font-weight: 500;
+  background: none;
+  opacity: 1;
+}
+.reveal section[class*="layout-"] > .contents-head-bar > .contents-head-right {
+  padding-right: var(--lb-footer-right-pad, 9em);   /* 쪽 번호·컨트롤 자리 */
+  text-align: right;
+}
+.reveal section[class*="layout-"] > .contents-head-bar:empty,
+.reveal section[class*="layout-"] > .contents-head-bar:has(> .contents-head-left:empty):has(> .contents-head-right:empty) { display: none; }
+
+/* 화면에 그려진 슬라이드 크기 — 쪽 번호·진행 막대를 창이 아니라 슬라이드에 붙이는 데 쓴다 (Issue46)
+   reveal 은 두 요소를 배율이 걸리는 .slides 밖(창 기준)에 둔다. 가로로 넓은 창에서는 슬라이드만 가운데로 가고
+   두 요소는 창 끝에 남았다(2026.11.27 사용자 지적).
+   전제: Reveal.initialize 의 width 1920 · height 1080 · margin 0. 남는 칸은 가로·세로 모두 가운데 정렬로 나뉜다
+   (center:false 이지만 m2slide ratio 모드가 세로도 가운데로 놓음 — 1200×1000 창에서 위·아래 163px 씩 실측) */
+.reveal {
+  --lb-sw: min(100vw, 100vh * 16 / 9);   /* 그려진 슬라이드 폭 */
+  --lb-sh: min(100vh, 100vw * 9 / 16);   /* 그려진 슬라이드 높이 */
+  --lb-gap-x: calc((100vw - var(--lb-sw)) / 2);   /* 좌우 빈칸 한쪽 */
+  --lb-gap-b: calc((100vh - var(--lb-sh)) / 2);   /* 위아래 빈칸 한쪽 */
+}
+
+/* 쪽 번호 — 꼬리말 오른쪽 끝, 파랑 굵게.
+   m2slide 가 html 안 <style> 로 `.reveal .slide-number { right:20px; bottom:20px; font-size:13px }` 을 !important 로
+   테마 CSS 뒤에 싣는다 — 같은 선택자로는 지므로 body 를 붙여 우선순위를 올린다(예전 right 52·100px·0.55em 은 이 때문에 한 번도 먹지 않았다).
+   오른쪽 여백 20px 은 m2slide 값 그대로. 아래 여백은 꼬리말 글자(슬라이드 px 로 아래 19)와 밑선을 맞추려고 배율을 곱한다 —
+   꼬리말은 배율로 줄지만 번호는 13px 고정이라, 고정 20px 이면 창이 작을수록 번호가 꼬리말보다 떠 보였다(2026.11.27 사용자 지적 «위치 좀 내려야»).
+   1920×1080(PDF)에서는 19px — 예전 20px 과 1px 차이.
+   글자 크기·오른쪽 여백도 배율을 곱한다(Issue47) — 13px·20px 고정이면 작은 창에서 번호만 커 보였다. 1920 에서 13px·20px 그대로 */
+body .reveal .slide-number {
+  position: fixed !important;
+  right: calc(var(--lb-gap-x) + var(--lb-sw) * 20 / 1920) !important;
+  bottom: calc(var(--lb-gap-b) + var(--lb-sh) * 19 / 1080) !important;
+  font-size: calc(var(--lb-sw) * 16.9 / 1920) !important;   /* 13px ×1.3 (2026.11.27 사용자 «30% 크게») */
+  height: calc(var(--lb-sw) * 18.2 / 1920) !important;   /* m2slide 14px 상자 ×1.3 — 글자만 줄면 상자 안에서 위로 떠 밑선이 어긋났다 */
+  font-weight: 800;
+  color: var(--lb-blue) !important;
+  z-index: 200 !important;
+}
+/* breadcrumb 모드 좌우 안쪽 여백 6px(m2slide `body.m2-breadcrumb-mode .reveal .slide-number`)도 배율을 곱한다 — 선택자를 그보다 구체적으로 (Issue47) */
+html body.m2-breadcrumb-mode .reveal .slide-number.slide-number {
+  padding: 0 calc(var(--lb-sw) * 6 / 1920) !important;
+  min-width: calc(var(--lb-sw) * 78 / 1920) !important;   /* 60px ×1.3 */
+}
+/* 파랑 전면 배경(절 표지·표지)에서는 쪽 번호를 흰색으로 — 파랑 글자는 배경에 묻혀 안 보였다 */
+.reveal:has(.slides > section.present.layout-chapter) .slide-number,
+.reveal:has(.slides > section.present.layout-_cover) .slide-number,
+.reveal:has(.slides > section.present.layout-_cards) .slide-number,
+.reveal:has(.slides > section.present.layout-_cards) .slide-number a {
+  color: #ffffff !important;
+}
+/* 일차 목차(toc-placeholder, layout-_cards + layout-_toc)는 흰색 예외에서 뺀다 — 파랑 그대로 (2026.11.27 사용자 결정 «toc 를 파랑으로», Issue46) */
+.reveal:has(.slides > section.present.layout-_toc) .slide-number,
+.reveal:has(.slides > section.present.layout-_toc) .slide-number a {
+  color: var(--lb-blue) !important;
+}
+
+/* 본문이 꼬리말을 덮지 않게 아래 여백 확보 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) {
+  padding-bottom: 56px !important;
+}
+
+/* =========================================================================
+   5. 표지 — 파랑 전면 배경
+   ========================================================================= */
+.reveal section.layout-_cover,
+.guide-line-mode .reveal .slides section.layout-_cover {
+  background-color: var(--lb-blue) !important;
+  background-image: none !important;
+  color: #ffffff;
+}
+.reveal section.layout-_cover h1,
+.reveal section.layout-_cover .cover-title,
+.reveal section.layout-_cover .cover-subtitle,
+.reveal section.layout-_cover .cover-part-subtitle,
+.reveal section.layout-_cover .cover-instructor,
+.reveal section.layout-_cover .cover-meta,
+.reveal section.layout-_cover .cover-corner,
+.reveal section.layout-_cover .cover-qr-url {
+  color: #ffffff !important;
+}
+.reveal section.layout-_cover .cover-title { font-weight: 800; }
+/* default_lec 가 날짜·버전 span 과 라이선스 배지에 --kn-text(남색)를 직접 칠한다 — 파랑 바탕에서 안 보여 흰색으로 (2026.11.26) */
+.reveal section.layout-_cover .cover-lecture-date,
+.reveal section.layout-_cover .cover-version {
+  color: #ffffff !important;
+  opacity: 0.9;
+}
+.reveal section.layout-_cover .m2-license-badge {
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+/* 라이선스 배지의 노랑 흐림 그림자(text-shadow blur)는 PDF 인쇄 때 글자 둘레 사각형 이미지로 굳어
+   파랑 표지 위에 황토색 상자로 찍힌다(2026.11.27 사용자 지적) — 이 테마에서는 그림자를 끈다 */
+.reveal .slides section .m2-license-badge {
+  text-shadow: none !important;
+}
+
+/* =========================================================================
+   6. 절 표지(chapter) — 파랑 배경 + 큰 흰 제목
+   ========================================================================= */
+.reveal section.layout-chapter {
+  background-color: var(--lb-blue) !important;
+  background-image: none !important;
+  color: #ffffff;
+}
+.reveal section.layout-chapter h1,
+.reveal section.layout-chapter .chapter-title,
+.reveal section.layout-chapter .chapter-part,
+.reveal section.layout-chapter .chapter-body,
+.reveal section.layout-chapter .chapter-body * {
+  color: #ffffff !important;
+}
+.reveal section.layout-chapter .chapter-title { font-weight: 800; }
+/* 절 표지 — 고객 양식의 저울 그림(2026.11.26 고객 전달본 표지에서 글자를 지운 배경, img/chapter-scale.png)
+   «Day N.» 은 저울대 가운데 흰 판 위(파랑 글자), 제목은 두 접시 사이 가운데.
+   위치는 그림 좌표(%)에 맞춘다 — 판 중심 (50.3%, 23.6%) · 접시 사이 x 20.4~79.5% · 제목 중심 y 54% */
+.reveal section.layout-chapter,
+.guide-line-mode .reveal .slides section.layout-chapter {
+  background-color: var(--lb-cover-bg, #4061A2) !important;
+  background-image: url('../theme-img/chapter-scale.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+}
+/* 표지·목차 카드는 그림·카드를 쪽 비율(%)로 놓는다 — section 을 쪽 전체 높이로 편다(기본은 내용 높이라 그림이 위로 몰렸다) */
+.reveal .slides > section.layout-chapter,
+.reveal .slides > section.layout-_cards {
+  top: 0 !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+}
+.reveal section.layout-chapter .chapter-part {
+  position: absolute !important;
+  left: 50.3%;
+  top: 23.6%;
+  transform: translate(-50%, -50%);
+  width: 30%;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center;
+  font-size: 1.5em;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  font-family: var(--title-font-family, 'GmarketSansBold', sans-serif) !important;
+  color: var(--lb-cover-bg, #4061A2) !important;
+}
+.reveal section.layout-chapter .chapter-part p { margin: 0 !important; color: inherit !important; }
+.reveal section.layout-chapter .chapter-part:empty { display: none; }
+.reveal section.layout-chapter .chapter-header {
+  position: absolute !important;
+  left: 20.4%;
+  width: 59.2%;
+  top: 54%;
+  transform: translateY(-50%);
+  margin: 0 !important;
+  padding: 0 !important;
+  text-align: center;
+}
+.reveal section.layout-chapter .chapter-divider { display: none !important; }
+
+/* 목차(_toc, markmap) — 밝은 배경 유지 + 파랑 제목 (markmap 글자가 어두운 색이라 파랑 배경에서 안 보인다) */
+.reveal section.layout-_toc { background-color: var(--lb-bg) !important; color: var(--lb-text); }
+.reveal section.layout-_toc h1,
+.reveal section.layout-_toc .toc-title,
+.reveal section.layout-_toc > .title { color: var(--lb-blue) !important; font-weight: 800; text-align: left; }
+
+/* 목차 카드(toc_card_mode: true → .layout-_cards) — 고객 양식: 파랑 전면 + 흰 제목 좌상단 +
+   2단 흰 카드(왼쪽 단부터 위→아래로 채움) · 카드 왼쪽 위 코랄 꼬리표 · 오른쪽 아래 남색 그림자 (2026.11.26) */
+.reveal section.layout-_cards,
+.guide-line-mode .reveal .slides section.layout-_cards {
+  background-color: var(--lb-cover-bg, #4061A2) !important;
+  background-image: none !important;
+  padding: 0 !important;
+}
+.reveal section.layout-_cards > .toc-page-header {
+  position: absolute !important;
+  left: 5.6%;
+  right: 5.6%;
+  top: 8.5%;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+.reveal section.layout-_cards .toc-page-title {
+  color: #ffffff !important;
+  font-size: 1.55em !important;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.reveal section.layout-_cards .toc-page-title::before,
+.reveal section.layout-_cards .toc-page-title::after { content: none !important; display: none !important; }
+.reveal section.layout-_cards .toc-cards {
+  position: absolute !important;
+  left: 5.6%;
+  right: 5.6%;
+  top: 22%;
+  bottom: 9%;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-size: 1em !important;
+}
+.reveal section.layout-_cards .chapter-list--cards {
+  display: grid !important;
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 1fr;
+  /* 카드 높이는 고정(양식: 5줄일 때 목차 영역을 채움) — 줄이 적은 일차도 카드 크기가 같고 위부터 채운다 */
+  grid-template-rows: repeat(var(--lb-toc-rows, 5), var(--lb-toc-card-h, 15.6%));
+  column-gap: 2.2%;
+  row-gap: 4.5%;
+  height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 1em !important;
+  list-style: none;
+}
+.reveal section.layout-_cards .chapter-list--cards[data-count="1"],
+.reveal section.layout-_cards .chapter-list--cards[data-count="2"] { --lb-toc-rows: 1; }
+.reveal section.layout-_cards .chapter-list--cards[data-count="3"],
+.reveal section.layout-_cards .chapter-list--cards[data-count="4"] { --lb-toc-rows: 2; }
+.reveal section.layout-_cards .chapter-list--cards[data-count="5"],
+.reveal section.layout-_cards .chapter-list--cards[data-count="6"] { --lb-toc-rows: 3; }
+.reveal section.layout-_cards .chapter-list--cards[data-count="7"],
+.reveal section.layout-_cards .chapter-list--cards[data-count="8"] { --lb-toc-rows: 4; }
+.reveal section.layout-_cards .chapter-list--cards[data-count="9"],
+.reveal section.layout-_cards .chapter-list--cards[data-count="10"] { --lb-toc-rows: 5; }
+.reveal section.layout-_cards .chapter-list--cards[data-count="11"],
+.reveal section.layout-_cards .chapter-list--cards[data-count="12"] { --lb-toc-rows: 6; --lb-toc-card-h: 13.5%; row-gap: 3.8%; }
+.reveal section.layout-_cards .chapter-list--cards[data-count="13"],
+.reveal section.layout-_cards .chapter-list--cards[data-count="14"] { --lb-toc-rows: 7; --lb-toc-card-h: 11.8%; row-gap: 2.9%; font-size: 0.9em !important; }
+.reveal section.layout-_cards .chapter-list--cards .chapter-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0.35em 1.3em 0.35em 1.6em !important;
+  background: #ffffff !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0.42em 0.42em 0 var(--lb-navy) !important;
+  flex: none !important;
+}
+.reveal section.layout-_cards .chapter-list--cards .chapter-card::after {
+  content: "";
+  position: absolute;
+  left: 2.4%;
+  top: -0.22em;
+  width: 1.5em;
+  height: 0.6em;
+  background: var(--lb-coral);
+}
+.reveal section.layout-_cards .chapter-list--cards .chapter-card a {
+  color: var(--lb-blue-dark) !important;
+  font-family: var(--title-font-family, 'GmarketSansBold', sans-serif) !important;
+  font-size: 0.95em !important;
+  font-weight: 800;
+  line-height: 1.25 !important;
+  text-decoration: none !important;
+  border: 0 !important;
+}
+
+/* =========================================================================
+   7. 진행 막대 — 변수로 색·두께
+   ========================================================================= */
+.reveal .progress {
+  color: var(--lb-progress-color);
+  background: var(--lb-progress-bg);
+  height: var(--lb-progress-height);
+  /* 창 전체 폭 대신 그려진 슬라이드 아래 변에 맞춤 (Issue46 — 변수는 «쪽 번호» 절) */
+  left: var(--lb-gap-x) !important;
+  right: var(--lb-gap-x) !important;
+  bottom: var(--lb-gap-b) !important;
+  width: auto !important;
+}
+
+/* =========================================================================
+   8. 표 — 파랑 헤더 + 연파랑 첫 열 + 옅은 줄무늬
+   ========================================================================= */
+.reveal section[class*="layout-"] table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.reveal section[class*="layout-"] table th {
+  background: var(--lb-th-bg) !important;
+  color: var(--lb-th-fg) !important;
+  border: 1px solid var(--lb-th-bg) !important;
+  font-weight: 700;
+  text-align: left;
+}
+.reveal section[class*="layout-"] table td {
+  border: 0 !important;
+  border-bottom: 1px solid rgba(63, 99, 161, 0.12) !important;
+}
+.reveal section[class*="layout-"] table tbody tr:nth-child(even) td {
+  background: var(--lb-stripe-bg);
+}
+.reveal section[class*="layout-"] table td:first-child {
+  background: var(--lb-blue-soft) !important;
+  font-weight: 700;
+}
+
+/* 불릿 — 파랑 점 */
+.reveal section[class*="layout-"] .contents-body ul > li::marker {
+  color: var(--lb-blue);
+}
+
+/* 이동 컨트롤 — 꼬리말과 겹치지 않게 작게 우하단 모서리로 */
+.reveal .controls {
+  transform: scale(0.5);
+  transform-origin: right bottom;
+  right: 0 !important;
+  bottom: 0 !important;
+}
+
+/* 16:9 는 4:3 보다 세로가 짧다 — 본문 글자를 한 단계 줄여 넘침을 완화(16:9 전용 양식 테마) */
+.reveal section.layout-_contents .contents-body,
+.reveal section.layout-contents-full .contents-body,
+.reveal section.layout-contents .contents-body {
+  font-size: 0.86em;
+}
+
+/* 16:9 세로 여유 확보 — 실습·정리 장은 본문이 길어 글자·줄 간격을 줄인다 */
+.reveal section:is(.layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-body {
+  font-size: 0.78em;
+  line-height: 1.38;
+}
+.reveal section:is(.layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) .contents-body li,
+.reveal section:is(.layout-_contents, .layout-contents-full) .contents-body li {
+  line-height: 1.38;
+  margin: 0.12em 0;
+}
+.reveal section[class*="layout-"] pre,
+.reveal section[class*="layout-"] pre code {
+  font-size: 0.92em;
+  line-height: 1.3;
+}
+
+/* 절 표지 — 긴 제목(2줄 이상)이 16:9 높이를 넘지 않게 */
+.reveal section.layout-chapter .chapter-title {
+  font-size: 2.2em !important;
+  line-height: 1.2 !important;
+}
+
+/* 표 — 셀 여백·글자를 줄여 행이 불필요하게 길어지지 않게 */
+.reveal section[class*="layout-"] table { font-size: 0.78em; }
+.reveal section[class*="layout-"] table th,
+.reveal section[class*="layout-"] table td {
+  padding: 0.28em 0.6em !important;
+  line-height: 1.3;
+}
+
+/* htmlart 비교 */
+.reveal section[class*="layout-"] .htmlart-compare-col { font-size: 0.9em; }
+
+/* =========================================================================
+   9. 고객 양식 본문 요소 — 2026.11.25 고객 전달본(356장)과 장별 대조해 옮김 (2026.11.26)
+   ========================================================================= */
+
+/* 9-1. 글꼴 — 본문·제목은 비례 글꼴(Pretendard), 코드만 고정폭.
+   설정(style.global)이 body 인라인으로 고정폭(Nanum Gothic Coding)을 주입하므로 .reveal 에서 다시 정한다.
+   글꼴 파일은 테마 img/ 에 두어 빌드가 slide/theme-img/ 로 복사한다 — 강의장 오프라인·배포 zip 에서도 같은 모양.
+   Pretendard 는 SIL OFL 1.1 (img/Pretendard-OFL.txt) */
+@font-face {
+  font-family: 'Pretendard';
+  src: url('../theme-img/PretendardVariable.woff2') format('woff2-variations'),
+       url('../theme-img/PretendardVariable.woff2') format('woff2');
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+}
+.reveal {
+  --lb-font: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --global-font-family: var(--lb-font);
+  --content-font-family: var(--lb-font);
+  --title-font-family: var(--lb-font);
+  --main-title-font-family: var(--lb-font);
+  --outline-title-font-family: var(--lb-font);
+  --outline-title-sub-font-family: var(--lb-font);
+  font-family: var(--lb-font);
+}
+.reveal section[class*="layout-"] > .title,
+.reveal section[class*="layout-"] .contents-title,
+.reveal section[class*="layout-"] .contents-num,
+.reveal section[class*="layout-"] > .title[data-head-num]::before {
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+/* 9-2. 불릿 — 1단계는 작은 파랑 점(양식). 하위 단계·카드 안은 기존 규칙 유지 */
+.reveal section[class*="layout-"] :not(li):not(.m2-cards):not(.m2-htmlart) > ul > li::before {
+  content: "";
+  width: 0.3em;
+  height: 0.3em;
+  border-radius: 50%;
+  background: var(--lb-blue);
+  top: 0.72em;
+  left: 0.4em;
+}
+
+/* 9-3. 카드(`::: cards`) — 양식의 상자: 연파랑/연코랄 바탕 + 안쪽 왼쪽 세로 막대 + 굵은 제목 좌정렬.
+   앞쪽 절반은 파랑, 뒤쪽 절반은 코랄(양식: 4개면 2+2, 5개면 3+2, 2개면 1+1).
+   변형 — .flow(절차: 한 줄 + 사이 화살표) · .duo(대조 2묶음) · .steps(순서 번호). 셋 다 한 줄로 놓는다 */
+.reveal section[class*="layout-"] .m2-cards { font-size: 0.9em; }
+.reveal section[class*="layout-"] .m2-cards > ul {
+  gap: 0.7em 0.9em;
+  margin: 0.1em 0 0.2em 0;
+}
+.reveal section[class*="layout-"] .m2-cards > ul > li {
+  position: relative;
+  padding: 0.5em 0.75em 0.6em 1.15em !important;
+  background: #D9DFEC;
+  border: 1px solid #B9C5DE;
+  border-radius: 2px;
+  box-shadow: none;
+  overflow: visible;
+  text-align: left;
+  line-height: 1.4;
+}
+.reveal section[class*="layout-"] .m2-cards > ul > li::after {
+  content: "";
+  position: absolute;
+  left: 0.45em;
+  top: 0.5em;
+  bottom: 0.5em;
+  width: 3px;
+  background: #4061A2;
+}
+.reveal section[class*="layout-"] .m2-cards > ul > li > strong {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  margin: 0 0 0.35em 0;
+  background: none;
+  color: var(--lb-text);
+  text-align: left;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.reveal section[class*="layout-"] .m2-cards li ul {
+  padding: 0;
+}
+.reveal section[class*="layout-"] .m2-cards > ul > li > ul > li {
+  padding-left: 0;
+  margin: 0.2em 0;
+  color: var(--lb-text);
+  font-size: 0.95em;
+}
+.reveal section[class*="layout-"] .m2-cards > ul > li > ul > li::before { content: none; }
+/* 코랄 — 뒤쪽 절반 (n개 중 ceil(n/2) 다음부터) */
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(2) ~ li,
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(3) ~ li:nth-child(n+3),
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(4) ~ li:nth-child(n+3),
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(5) ~ li:nth-child(n+4),
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(6) ~ li:nth-child(n+4),
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(7) ~ li:nth-child(n+5),
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(8) ~ li:nth-child(n+5) {
+  --lb-card-bar: #ED7669;
+  background: #FBE4E1;
+  border-color: #F5B8B1;
+}
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(2) ~ li::after,
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(3) ~ li:nth-child(n+3)::after,
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(4) ~ li:nth-child(n+3)::after,
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(5) ~ li:nth-child(n+4)::after,
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(6) ~ li:nth-child(n+4)::after,
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(7) ~ li:nth-child(n+5)::after,
+.reveal section[class*="layout-"] .m2-cards > ul > li:first-child:nth-last-child(8) ~ li:nth-child(n+5)::after {
+  background: #ED7669;
+}
+/* 제목만 있는 카드 — base(Issue203)가 바탕을 투명으로 지워 «1·2번만 빈 상자» 가 되던 것을 되살린다.
+   선택자 특이도를 base 와 같게 맞추고 뒤에 두어 이긴다(코랄 규칙은 특이도가 더 높아 그대로 산다) */
+.reveal section[class*="layout-"] .m2-cards > ul > li:not(:has(> ul)):not(:has(> ol)) {
+  background: #D9DFEC;
+  border: 1px solid #B9C5DE;
+}
+.reveal section[class*="layout-"] .m2-cards > ul > li:not(:has(> ul)):not(:has(> ol)) > strong {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* 한 줄 변형 — .row 는 화살표 없는 한 줄(구성 요소 나열) */
+.reveal section[class*="layout-"] .m2-cards:is(.flow, .duo, .steps, .row) > ul {
+  grid-template-columns: none !important;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+/* 카드 묶음이 남은 높이를 먹지 않게 — base 가 flex-grow:1 로 늘려 뒤 불릿이 장 맨 아래로 밀렸다(양식은 카드 바로 밑) */
+.reveal section[class*="layout-"] .contents-body > .m2-cards {
+  flex: 0 0 auto !important; /* basis 0 이면 높이가 0 으로 접혀 카드가 사라진다 */
+}
+/* .grid3 — 3열 격자(6개 → 2줄) */
+.reveal section[class*="layout-"] .m2-cards.grid3 > ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.reveal section[class*="layout-"] .m2-cards.duo > ul { column-gap: 1.1em; }
+/* .flow — 카드 사이 작은 화살표 */
+.reveal section[class*="layout-"] .m2-cards.flow > ul { column-gap: 1.15em; }
+.reveal section[class*="layout-"] .m2-cards.flow > ul > li:not(:last-child)::before {
+  content: "▸";
+  position: absolute;
+  left: auto;
+  right: -0.95em;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto;
+  height: auto;
+  background: none;
+  color: #4061A2;
+  font-size: 0.9em;
+  line-height: 1;
+}
+/* .steps — 제목 앞 순서 번호 */
+.reveal section[class*="layout-"] .m2-cards.steps > ul { counter-reset: lbstep; }
+.reveal section[class*="layout-"] .m2-cards.steps > ul > li { counter-increment: lbstep; }
+.reveal section[class*="layout-"] .m2-cards.steps > ul > li > strong::before {
+  content: counter(lbstep) ". ";
+  color: #4061A2;
+}
+
+/* 9-4. 코드 상자 — 연파랑 바탕 + 파랑 테두리 + 굵은 왼쪽 막대 */
+.reveal section[class*="layout-"] pre {
+  background: #D9DFEC !important;
+  border: 1px solid #4061A2 !important;
+  border-left: 6px solid #4061A2 !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+.reveal section[class*="layout-"] pre code,
+.reveal section[class*="layout-"] pre code.hljs {
+  background: transparent !important;
+  color: #1D2535;
+}
+
+/* 9-5. 표 — 머리 행 흰 굵은 글자, 칸 테두리 옅게 */
+.reveal section[class*="layout-"] table th {
+  font-weight: 700;
+  border-color: #4061A2 !important;
+}
+/* 표는 본문 폭을 다 쓰고 글자·행을 넉넉히 — 양식은 전폭·큰 글자인데 우리 표는 75% 폭 가운데에 작은 글자로 아래가 비었다 */
+.reveal section[class*="layout-"] .contents-body table {
+  width: 100% !important;
+  max-width: 100% !important; /* base 의 90% 상한을 푼다 — 칸이 좁아 줄바꿈으로 표가 길어지던 것 */
+  margin: 0.2em 0 0.3em 0 !important;
+  font-size: 0.9em;
+}
+.reveal section[class*="layout-"] .contents-body table th,
+.reveal section[class*="layout-"] .contents-body table td {
+  padding: 0.4em 0.7em !important;
+  line-height: 1.35;
+}
+
+/* 9-6. 인라인 코드 — 양식처럼 파랑 고정폭 글자(바탕 없음) */
+.reveal section[class*="layout-"] :not(pre) > code {
+  color: #2F5FB3;
+  background: none;
+  font-family: 'Nanum Gothic Coding', 'D2Coding', monospace;
+  font-size: 0.95em;
+  padding: 0;
+}
+
+/* 9-7. 본문 글자 — 양식보다 15~20% 작아 아래가 비던 것을 한 단계 키움(장을 나누지 않으므로 양식보다는 작게) */
+.reveal section.layout-_contents .contents-body,
+.reveal section.layout-contents-full .contents-body,
+.reveal section.layout-contents .contents-body,
+.reveal section.layout-exercise .contents-body,
+.reveal section.layout-exercise-small .contents-body,
+.reveal section.layout-summary .contents-body {
+  font-size: 0.93em;
+}
+/* 코드 상자는 본문 확대에서 뺀다(0.92 × 0.86/0.93) — 줄 수가 많아 확대분만큼 아래가 잘린다 */
+.reveal section[class*="layout-"] .contents-body pre { font-size: 0.85em; }
+/* 실습 장 — 양식처럼 제목 아래 코랄 선으로 본문과 가른다 */
+.reveal section:is(.layout-exercise, .layout-exercise-small) .contents-header {
+  border-bottom: 3px solid var(--lb-coral);
+  padding-bottom: 0.15em;
+  margin-bottom: 0.3em;
+}
+/* 표 첫 열 — 양식처럼 항목 이름 열을 굵게 */
+.reveal section[class*="layout-"] .contents-body table td:first-child {
+  font-weight: 700;
+  color: #2B3F6B;
+}
+.reveal section[class*="layout-"] .m2-cards { font-size: 0.95em; }
+
+/* =========================================================================
+   10. 절 첫 장 — 고객 양식 «띠 + 종이 판» (2026.11.26, 고객 전달본 d1_005·d1_010 등 25장)
+   `## N-M.` 절의 첫 장(h2 제목 + 번호)만 대상 — `###` 장(h3)·닫는 절(layout-summary)·영상 장(_mg)은 그대로.
+   배경 img/section-board.png = 고객본 1-1 장에서 글자·본문을 지운 그림(위 파랑 띠 + 가방·집 + 남색 바탕 + 흰 판·코랄 테이프·그림자).
+   좌표는 1920×1080 쪽 기준 px — 띠 높이 340 · 판 안쪽 x 110~1782 · y 368~986
+   ========================================================================= */
+.reveal .slides > section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) {
+  top: 0 !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  box-sizing: border-box;
+  padding: 400px 165px 150px 150px !important;
+  background-color: #273147 !important;
+  background-image: url('../theme-img/section-board.png') !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+}
+/* 번호 + 제목 — 띠 가운데, 번호 위·제목 아래 두 줄 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents) > h2.title[data-head-num] {
+  position: absolute !important;
+  left: 260px;
+  right: 260px;
+  top: 58px;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center !important;
+  gap: 18px;
+  color: #ffffff !important;
+  font-size: 60px !important;
+  font-weight: 700 !important;
+  line-height: 1.15;
+  text-align: center !important;
+  letter-spacing: -0.01em;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents) > h2.title[data-head-num]::before {
+  color: #ffffff !important;
+  border-right: 0 !important;
+  padding: 0 !important;
+  margin-top: 0 !important;            /* 9-x 막대 솟음(--lb-bar-rise)을 띠 제목에서는 끈다 */
+  font-size: 1.6em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+/* 꼬리말 둘을 쪽 전체 기준으로 풀어 놓는다 — 일차명은 띠 왼쪽 위(흰 작은 글자), 절 이름은 판 오른쪽 아래(파랑) */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-head-bar {
+  inset: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  font-size: 24px !important;
+  pointer-events: none;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-head-bar > .contents-head-right {
+  position: absolute !important;
+  left: 52px;
+  top: 34px;
+  padding: 0 !important;
+  color: #ffffff !important;
+  text-align: left;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-head-bar > .contents-head-left {
+  position: absolute !important;
+  right: 165px;
+  bottom: 120px;
+  color: var(--lb-blue) !important;
+  text-align: right;
+}
+/* 본문 — 고객본처럼 큰 글자(약 34px). 넘치던 불릿은 원고에서 `### … (2/2)` 장으로 나눴다(고객본과 같은 지점 11곳).
+   세로 flex 로 판 높이(400~920px)를 잡아, 본문 끝에 놓인 카드는 남는 높이를 채운다(고객본 1-0·1-1) */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-body {
+  font-size: 0.82em !important;
+  margin: 0 !important;
+  flex: 0 0 520px !important;
+  height: 520px !important;
+  overflow: visible !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+/* base 가 카드에 flex-grow 를 줘서 카드 뒤 문단·불릿이 판 아래로 밀리던 것 — 끝에 놓인 카드만 늘린다 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-body > * {
+  flex: 0 0 auto !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-body .m2-cards {
+  font-size: 1em;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-body > .m2-cards:last-child {
+  flex: 1 1 auto !important;
+  margin-bottom: 50px !important; /* 늘린 카드가 꼬리말(929px)에 붙지 않게 */
+  display: flex;
+  flex-direction: column;
+}
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-body > .m2-cards:last-child > ul {
+  flex: 1 1 auto;
+  margin: 0 !important;
+}
+/* 5개 이상 한 줄 카드 — 칸이 좁아 줄바꿈으로 키가 커진다. 고객본(3-0·4-0·1-6)도 카드 글자를 불릿보다 한 단계 작게 둔다 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) > .contents-body .m2-cards:has(> ul > li:nth-child(5)) {
+  font-size: 0.85em;
+}
+/* 카드 사이 ▸ 화살표 — 고객본 절 첫 장에는 없다 */
+.reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num]) .m2-cards.flow > ul > li::before {
+  content: none !important;
+}
+/* 쪽 번호 — 남색 바탕 위라 흰색 */
+.reveal:has(.slides > section.present:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num])) .slide-number,
+.reveal:has(.slides > section.present:is(.layout-_contents, .layout-contents-full, .layout-contents):has(> h2.title[data-head-num])) .slide-number a {
+  color: #ffffff !important;
+}
+
+/* =========================================================================
+   11. Agenda(/n/a) — 일차별 카드 묶음 (agenda_card_mode: group · prj42#Issue480, 2026.11.26)
+   덱 목차 장(§6 .layout-_cards)과 같은 파랑 전면 + 흰 제목 + 흰 카드·남색 그림자·코랄 탭.
+   카드 1장 = 일차 1개(머리 = 일차 덱 링크), 안의 줄 = 그 일차 목차 장의 절 링크.
+   standalone 페이지라 `.reveal section` 이 없다 — `.agenda-frame` 아래로만 건다.
+   글자 크기 기준: .agenda-frame font-size = 화면 높이 × 0.022 (default_lec §7)
+   ========================================================================= */
+body.agenda-page { background: var(--lb-stage-bg); }
+.agenda-frame:has(.layout-_agenda-groups) { background: var(--lb-blue); }
+.agenda-frame .layout-_agenda-groups {
+  position: relative;
+  height: 100%;
+  padding: 0 !important;
+  background: var(--lb-blue);
+  color: #ffffff;
+  font-family: var(--lb-font, inherit);
+}
+.agenda-frame .layout-_agenda-groups > .toc-page-header {
+  position: absolute;
+  left: 5.6%;
+  right: 5.6%;
+  top: 8.5%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.agenda-frame .layout-_agenda-groups .toc-page-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #ffffff !important;
+  font-family: var(--title-font-family, 'GmarketSansBold', sans-serif);
+  font-size: 2.3em;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+}
+.agenda-frame .layout-_agenda-groups .toc-page-title::before,
+.agenda-frame .layout-_agenda-groups .toc-page-title::after { content: none !important; display: none !important; }
+.agenda-frame .layout-_agenda-groups .agenda-groups {
+  position: absolute;
+  left: 5.6%;
+  right: 5.6%;
+  top: 21%;
+  bottom: 8%;
+  display: grid;
+  grid-template-columns: repeat(var(--agenda-group-cols, 5), minmax(0, 1fr));
+  /* 행 2개(머리·절 목록)를 카드들이 subgrid 로 나눠 쓴다 — 머리 줄 수가 달라도 코랄 선·목록 시작선이 맞는다.
+     1fr 행이 카드를 목차 영역 바닥까지 늘려 덱 목차 장과 아래선이 같다 */
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 1.6%;
+  align-items: stretch;
+  word-break: keep-all;                 /* 한글 어절 중간 줄바꿈 금지 */
+  overflow-wrap: anywhere;
+}
+.agenda-frame .layout-_agenda-groups .agenda-groups[data-count="4"] { --agenda-group-cols: 4; }
+.agenda-frame .layout-_agenda-groups .agenda-groups[data-count="3"] { --agenda-group-cols: 3; }
+.agenda-frame .layout-_agenda-groups .agenda-group {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
+  min-height: 0;
+  margin-right: 0.4em;          /* 남색 그림자 자리 */
+  padding: 1.1em 0.9em 0.8em;
+  background: #ffffff;
+  color: var(--lb-text);
+  box-shadow: 0.4em 0.4em 0 var(--lb-navy);
+}
+.agenda-frame .layout-_agenda-groups .agenda-group::after {
+  content: "";
+  position: absolute;
+  left: 0.9em;
+  top: -0.25em;
+  width: 1.6em;
+  height: 0.6em;
+  background: var(--lb-coral);
+}
+.agenda-frame .layout-_agenda-groups .agenda-group-title {
+  margin: 0 0 0.5em;
+  padding: 0 0 0.45em;
+  border-bottom: 2px solid var(--lb-coral);
+  font-family: var(--title-font-family, 'GmarketSansBold', sans-serif);
+  font-size: 0.82em;             /* 가장 긴 2일차 제목도 2줄 안 (1920×1080 실측 — 0.98·0.9em 은 4줄) */
+  font-weight: 800;
+  line-height: 1.3;
+}
+.agenda-frame .layout-_agenda-groups .agenda-group-title a { color: var(--lb-blue-dark) !important; }
+.agenda-frame .layout-_agenda-groups .agenda-group-items {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8em;
+  line-height: 1.35;
+  overflow: hidden;
+}
+.agenda-frame .layout-_agenda-groups .agenda-group-items li {
+  margin: 0;
+  padding: 0.32em 0;
+  border-bottom: 1px solid var(--lb-blue-soft);
+}
+.agenda-frame .layout-_agenda-groups .agenda-group-items li:last-child { border-bottom: 0; }
+/* 모션그래픽 미리보기 장(_mg — 번호 없는 «4일 과정 흐름» 등)은 흐린 글자 + 코랄 ▶ 로 번호 절과 구분 (prj42#Issue481 data-layout) */
+.agenda-frame .layout-_agenda-groups .agenda-group-items li[data-layout="_mg"] a { color: var(--lb-muted) !important; }
+.agenda-frame .layout-_agenda-groups .agenda-group-items li[data-layout="_mg"]::before {
+  content: "▶";
+  margin-right: 0.35em;
+  color: var(--lb-coral);
+  font-size: 0.75em;
+}
+.agenda-frame .layout-_agenda-groups .agenda-group-items li[data-layout="_mg"]:has(+ li:not([data-layout="_mg"])) {
+  border-bottom: 1px dashed var(--lb-coral);
+}
+.agenda-frame .layout-_agenda-groups .agenda-group-items a { color: var(--lb-text) !important; }
+.agenda-frame .layout-_agenda-groups a { text-decoration: none !important; border: 0 !important; }
+.agenda-frame .layout-_agenda-groups a:hover { color: var(--lb-coral) !important; text-decoration: underline !important; }
+.agenda-frame .layout-_agenda-groups .toc-page-downloads { position: absolute; right: 5.6%; bottom: 2%; }
+
+/* =========================================================================
+   12. 창 크기와 무관한 크기 — 슬라이드 안 vh·vw 를 슬라이드 px 로 고정 (Issue47)
+   슬라이드는 1920×1080 논리 크기로 그린 뒤 transform 으로 통째 축소한다. 그런데 m2slide 가 슬라이드 «안» 에서
+   vh·vw(창 기준 단위)를 쓰면 창이 작을 때 «작은 값 × 축소 배율» 로 두 번 줄어, 같은 장인데 창마다 그림 비율이 달라졌다
+   (2026.11.27 사용자 지적 — 1일차 #/45 2-tier 네 문제 사분면이 작은 창에서 슬라이드 폭의 23%, 큰 창에서 38%).
+   값은 창이 1920×1080(= PDF 뷰포트)일 때의 결과를 px 로 옮긴 것이라 PDF 는 그대로다.
+   근본 수정(m2slide 가 슬라이드 안에서 vh·vw 를 쓰지 않게)은 prj42 몫.
+   ========================================================================= */
+/* htmlArt 도형(matrix·cycle 등 6종) — d3 가 svg 인라인 style 에 max-height:92vh 를 박는다. 92vh @1080 = 994px */
+.reveal .slides .m2-htmlart svg[style*="92vh"] {
+  max-height: 994px !important;
+}
+/* 열·행 안 그림 상한 — min(60vh, 500px) @1080 = 500px. .img-nocap(더 구체적인 선택자)의 해제는 그대로 이긴다 */
+.reveal .m2-cols img,
+.reveal .columns img,
+.reveal .m2-rows img,
+.reveal .rows img {
+  max-height: 500px;
+}
+/* 표지 제목 — default_lec clamp(2em, 6vw, 4.5em). 6vw @1920 = 115.2px */
+.reveal section.layout-_cover .cover-title {
+  font-size: clamp(2em, 115.2px, 4.5em);
+}

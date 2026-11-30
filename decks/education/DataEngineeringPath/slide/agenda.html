@@ -1,0 +1,1636 @@
+<!doctype html>
+<html lang="ko" class="ratio-16-9" style="--slide-ratio: 1.7778; --slide-outer-padding: 0px; --slide-inner-padding: 0px;">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Data Engineering Path — 전통 ETL 에서 모던 레이크하우스로 — Agenda</title>
+<script>
+    // Issue110/125: visibility 가드 — body 파싱 전 documentElement에 클래스 부여
+    try {
+      document.documentElement.classList.add('m2-initial-loading');
+      var s = location.search;
+      if (s.indexOf('back=1') !== -1 || s.indexOf('fwd=1') !== -1 || s.indexOf('last=1') !== -1) {
+        document.documentElement.classList.add('m2-cross-loading');
+      }
+    } catch (e) {}
+  </script>
+<script>
+    // Issue263: Safari 감지 → 렌더링 오류 가능 경고 오버레이
+    (function () {
+      try {
+        var ua = navigator.userAgent;
+        var isSafari = /safari/i.test(ua) && !/chrome|chromium|crios|edg|fxios|android/i.test(ua);
+        var forced = location.search.indexOf('safari-warn=1') !== -1;
+        if (!isSafari && !forced) return;
+        if (!forced && window.sessionStorage && sessionStorage.getItem('m2SafariWarned')) return;
+        function show() {
+          if (document.getElementById('m2-safari-warning')) return;
+          var ov = document.createElement('div');
+          ov.id = 'm2-safari-warning';
+          ov.setAttribute('style', 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);font-family:-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',sans-serif;');
+          var box = document.createElement('div');
+          box.setAttribute('style', 'max-width:480px;margin:1rem;padding:1.6rem 1.8rem;background:#fff;color:#222;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.35);line-height:1.6;');
+          box.innerHTML = '<div style="font-size:1.05rem;font-weight:700;margin-bottom:0.6rem;">⚠️ Safari 브라우저 감지</div>'
+            + '<div style="font-size:0.92rem;">Safari에서는 일부 슬라이드 요소(목차 마인드맵 등)가 정상적으로 렌더링되지 않을 수 있습니다. 정확한 표시가 필요하면 Chrome 계열 브라우저 사용을 권장합니다.</div>'
+            + '<div style="text-align:right;margin-top:1.2rem;"><button id="m2-safari-warning-ok" style="padding:0.45rem 1.2rem;border:none;border-radius:8px;background:#2d7a5f;color:#fff;font-size:0.92rem;cursor:pointer;">계속 보기</button></div>';
+          ov.appendChild(box);
+          document.body.appendChild(ov);
+          document.getElementById('m2-safari-warning-ok').addEventListener('click', function () {
+            try { sessionStorage.setItem('m2SafariWarned', '1'); } catch (e) {}
+            if (ov.parentNode) ov.parentNode.removeChild(ov);
+          });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
+        else show();
+      } catch (e) {}
+    })();
+  </script>
+<script data-m2-mouse-history-guard>
+    (function () {
+      function block(e) { if (e.button === 3 || e.button === 4) e.preventDefault(); }
+      ['mousedown', 'mouseup', 'auxclick'].forEach(function (t) { window.addEventListener(t, block, true); });
+    })();
+  </script>
+<style data-m2slide-base="true">
+/* =========================================================================
+   m2slide base.css — 모든 테마 공통 기본 스타일 (Issue64 도입)
+   - 주입 방식: html-builder.js가 inline <style data-m2slide-base="true">로 주입
+   - 설계 SSOT (원칙·정책·공식·금지): _doc_design/css.md
+   - 본 파일은 모든 슬라이드의 골격(레이아웃·컴포넌트·반응형·CSS 변수 기본값) 제공
+   - 테마는 색상·이미지·시각 언어만 theme/{name}/slide.css로 추가
+
+   본 파일 목차:
+     §1  @import (외부 폰트 CDN)
+     §2  :root CSS 변수 기본값 (1.b 정책: _config.yml 명시값 전체 흡수)
+     §3  Reveal.js 변수 보정 (--r-* sky.css 의존 제거용)
+     §4  공통 레이아웃 (*, .outline-title, .title, Flex 컨테이너)
+     §5  컴포넌트 (lists, tables, media-container 4 enlarge modes, graph-scroll)
+     §6  특수 슬라이드 (title-slide, chapter-list)
+     §7  다분할 레이아웃 (m2-cols/columns, m2-rows/rows)
+     §8  디버깅 (guide-line-mode)
+     §9  Layout 골격 (cover/contents/contents-full/split-image-text/chapter-toc/chapter/exercise/exercise-small/blank/closing/toc)
+     §10 Layout-* 공통 (padding, header 정렬, list markers ●─▶•)
+     §11 반응형 (cover-title clamp 공식 — _doc_design/css.md §3 근거)
+     §12 Standalone agenda.html (Issue69 — reveal.js 컨텍스트 외 ratio fit + letterbox)
+   ========================================================================= */
+
+/* =========================================================================
+   1. @import — 외부 폰트 (CDN)
+   ========================================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic+Coding&display=swap');
+
+/* Issue260: webfontworld/gmarket CDN 사망(404) → projectnoonnu noonfonts CDN @font-face 교체.
+   font-weight 100 900 범위 선언 — h1/h2의 700·900 요청에도 synthetic bold(faux-bold 뭉개짐) 방지. */
+@font-face {
+  font-family: 'GmarketSansBold';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =========================================================================
+   2. :root — CSS 변수 기본값 (1.b 정책: _config.yml 명시값 전체 흡수)
+   - 사용자가 _config.yml에 명시한 값 = 본 :root 기본값
+   - 사용자는 기본값에서 벗어나는 값만 _config.yml에 명시
+   - <body style="..."> 인라인이 더 높은 specificity로 override
+   ========================================================================= */
+:root {
+  /* ─────────────────────────────────────────────────────────────────────
+     m2 컬러 팔레트 9 슬롯 (Issue210) — Accent 1-6 + Text + Bg + Surface
+     설계 SSOT: _doc_arch/color-palette.md
+     카탈로그: data/palettes/catalog.yml (default 팔레트와 일치)
+     theme/{name}/palettes/{palette}.css 가 :root override 로 교체.
+     기존 --kn-* 변수는 신규 슬롯 alias 로 회귀 0 보증.
+     ───────────────────────────────────────────────────────────────────── */
+  --m2-accent-1: #F5C518;          /* default 팔레트 — 기존 --kn-accent 값 */
+  --m2-accent-2: #4ABDAC;
+  --m2-accent-3: #FC4A1A;
+  --m2-accent-4: #7B68EE;
+  --m2-accent-5: #2ECC71;
+  --m2-accent-6: #E74C3C;
+  --m2-text: #111111;
+  --m2-bg: #ffffff;
+  --m2-surface: #f4f4f5;
+
+  /* 기존 --kn-* 변수 호환 alias — theme/slide.css 가 override 가능 (회귀 0 보증) */
+  --kn-accent: var(--m2-accent-1);
+  --kn-text: var(--m2-text);
+
+  /* Global */
+  --global-font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+
+  /* Main Title (개요/표지 큰 제목) */
+  --main-title-font-family: 'GmarketSansBold', sans-serif;
+  --main-title-font-size: 2em;
+  --main-title-font-weight: 400;
+  --main-title-color: #333333;
+  --main-title-align: center;
+  --main-title-padding: 40px 0 20px 0;
+
+  /* Outline Title (목차/개요 제목) */
+  --outline-title-font-family: 'GmarketSansBold', sans-serif;
+  --outline-title-font-size: 2em;
+  --outline-title-font-weight: 600;
+  --outline-title-color: #000000;
+  --outline-title-align: center;
+  --outline-title-padding: 0;
+
+  /* Outline Title Sub (개요 부제) */
+  --outline-title-sub-font-family: 'GmarketSansBold', sans-serif;
+  --outline-title-sub-font-size: 0.5em;
+  --outline-title-sub-font-weight: 100;
+  --outline-title-sub-color: #666666;
+  --outline-title-sub-align: right;
+  --outline-title-sub-padding: 5px;
+
+  /* Title (슬라이드 제목) */
+  --title-font-family: 'GmarketSansBold', sans-serif;
+  --title-font-size: 1.5em;
+  --title-font-weight: 50;
+  --title-color: #000000;
+  --title-align: center;
+  --title-padding: 1%;
+
+  /* Content (theContents 본문) */
+  --content-font-family: 'Nanum Gothic Coding', monospace;
+  --content-font-size: 1em;
+  --content-color: #000000;
+  --content-align: left;
+  --content-padding: 1%;
+
+  /* Layout 변수 */
+  --title-contents-gap-pct: 0;
+
+  /* Slide 기하 (Issue63 + Issue65) — slide_ratio 기반 크기 체계
+     - --slide-ratio: width/height 무차원 비율 (16:9 → 1.7778, 3:2 → 1.5, fill → auto)
+     - --slide-outer-padding: 슬라이드↔뷰포트 대칭 패딩 (CSS length)
+     - --slide-inner-padding: 콘텐츠↔슬라이드 경계 대칭 패딩 (CSS length)
+     - 본 변수는 _config.yml slide_ratio/slide_outer_padding/slide_inner_padding로 override
+     - JS↔CSS 동기화 의무 (1.b 정책): lib/config.js createDefaultConfig 기본값과 동일 유지
+     - 기하 관계: contents_width = contents_height × var(--slide-ratio)
+  */
+  --slide-ratio: 1.7778;
+  --slide-outer-padding: 0px;
+  --slide-inner-padding: 0px;
+}
+
+/* =========================================================================
+   3. Reveal.js 변수 보정 (sky.css 의존 제거 후 누락 방지)
+   - slide.css 9.2에서 이관
+   ========================================================================= */
+.reveal {
+  --r-main-font-size: 40px;
+  --r-heading1-size: 3.77em;
+  --r-heading2-size: 2.11em;
+  --r-heading3-size: 1.55em;
+  --r-heading4-size: 1em;
+  --r-heading-text-transform: none;
+  --r-heading-font-weight: 700;
+  background: #ffffff;
+  color: inherit;
+  font-family: var(--global-font-family);
+  font-size: var(--r-main-font-size);
+}
+
+.reveal .slides {
+  color: inherit;
+}
+
+/* =========================================================================
+   4. 공통 레이아웃 (Layout Utilities) — slide.css §1·§2 이관
+   ========================================================================= */
+* {
+  box-sizing: border-box;
+}
+
+.reveal .outline-title {
+  font-family: var(--outline-title-font-family, var(--global-font-family, inherit));
+  font-size: var(--outline-title-font-size, 2.5em);
+  color: var(--outline-title-color, inherit);
+  text-align: var(--outline-title-align, center);
+  padding: var(--outline-title-padding, 0);
+  text-transform: none;
+  font-weight: var(--outline-title-font-weight, 700);
+}
+
+.reveal .title {
+  font-family: var(--title-font-family, var(--global-font-family, inherit));
+  font-size: var(--title-font-size, 1.6em);
+  color: var(--title-color, inherit);
+  text-align: var(--title-align, center);
+  padding: var(--title-padding, 0);
+  text-transform: none;
+  font-weight: var(--title-font-weight, 700);
+}
+
+/* Issue90: title_contents_gap을 모든 *-title 클래스에 일관 적용 (JS 타이밍 독립).
+   기존엔 .reveal .title에만 적용되어 chapter 모드(.contents-title 사용 시) 무효였음.
+   cover-title은 표지 디자인 padding이 제어하므로 제외. */
+.reveal .title,
+.reveal .contents-title,
+.reveal .chapter-title,
+.reveal .chapter-toc-title,
+.reveal .toc-title,
+.reveal .blank-title,
+.reveal .closing-title,
+.reveal .exercise-title {
+  margin-bottom: calc(var(--title-contents-gap-pct, 0) * 0.01em);
+}
+
+/* Issue250: layout 제목 클래스 공통 폰트 SSOT.
+   --main-title-font-family(기본 GmarketSansBold)를 모든 layout headline 제목에 적용.
+   이 SSOT가 없으면 각 theme 의 §3 공유 title 블록이 font-family 를 빠뜨릴 때
+   .reveal 의 --global-font-family(Pretendard 미로드) → 시스템 폰트로 폴백되는 회귀 발생.
+   .title(슬라이드 소제목)은 위 .reveal .title 룰에서 --title-font-family 로 별도 처리. */
+.reveal .cover-title,
+.reveal .contents-title,
+.reveal .chapter-title,
+.reveal .chapter-toc-title,
+.reveal .toc-title,
+.reveal .blank-title,
+.reveal .closing-title,
+.reveal .summary-title,
+.reveal .exercise-title,
+.reveal section[class*="layout-"] h1 {
+  font-family: var(--main-title-font-family, 'GmarketSansBold', sans-serif);
+}
+
+/* 공통 Flex Column 패턴 */
+.reveal pre,
+.reveal .slides section,
+.reveal .theContents,
+.reveal .media-container,
+.graph-scroll,
+.reveal section.title-slide {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 전체 크기 헬퍼
+   - Issue63: ratio-16-9/ratio-3-2는 Reveal.js fixed dimensions로 자동 비율 fit (CSS 개입 불필요)
+   - ratio-fill만 100%/100% 명시 적용 (비율 무제약)
+*/
+.reveal.ratio-fill .slides,
+.reveal .slides section,
+.reveal .media-container {
+  width: 100%;
+  height: 100%;
+}
+
+/* 슬라이드 컨테이너 */
+.reveal .slides {
+  display: block;
+}
+
+.reveal.ratio-fill .slides {
+  inset: 0;
+  transform: none;
+}
+
+/* Issue63 + Issue: outer padding (슬라이드↔뷰포트 대칭).
+   - body에 padding 적용 + box-sizing: border-box로 Reveal scaling 영역(body content box) 축소
+   - Reveal.js가 측정하는 viewport 크기 자체가 줄어들어 4면 균등 inset + 자동 fit
+   - 기존 .reveal { inset } 방식은 left/top만 밀려나고 scale은 원본 viewport 기준이라 right/bottom 오버플로
+   - 0이면 효과 없음 (기존과 동일)
+   - A안(애니메이션 outer padding 영역까지 가시화):
+     html/body/.reveal/.slides 의 overflow를 visible로 풀어 슬라이드 transition 시
+     section이 .reveal 영역(=padding 안쪽)을 벗어나도 body padding 영역에 paint 되도록 함.
+*/
+html,
+body {
+  overflow: visible !important;
+}
+body {
+  padding: var(--slide-outer-padding, 0) !important;
+  box-sizing: border-box !important;
+}
+.reveal,
+.reveal .slides {
+  overflow: visible !important;
+}
+/* .reveal 를 visible 로 열면 reveal.js 가 부모 클리핑에 의존하던 배경 레이어
+   (.reveal .backgrounds)까지 함께 un-clip 되어, 세로 스택 슬라이드의
+   .slide-background(높이 = 슬라이드높이 × 스택수, ex 11520px)가 문서 밖으로
+   삐져나와 /n/ deck 모드에서 페이지 전체 세로 스크롤을 유발한다.
+   fade 트랜지션은 .slides 안에서 일어나므로 배경 레이어만 다시 클리핑해도 무영향. */
+.reveal .backgrounds {
+  overflow: hidden !important;
+}
+
+/* Issue215: ESC overview 모드에서 우리 CSS의 size·overflow 강제를 모두 해제.
+   - Issue109 visible 강제 + Issue63 height:100% + theme min-height:100% 결합으로
+     overview 그리드 모드에서 section들이 풀사이즈 적층 또는 viewport 밖 이탈
+   - .reveal.overview 클래스는 ESC 진입 시 reveal.js가 자동 부착
+   - overview 모드에서는 reveal.js 기본 grid 동작에 위임 (우리 강제 해제)
+   Issue220: `.reveal.overview .slides`에 `overflow: hidden`을 부여하면 reveal.js Overview가
+   sections를 `.slides` box(1920px width) 밖 좌표(translate3d 1990/3980/...px)에 transform 배치하는데
+   clip되어 1장만 시각 paint. `.reveal.overview`(viewport 루트)는 hidden 유지, `.slides`만 visible로 분리. */
+.reveal.overview {
+  overflow: hidden !important;
+}
+.reveal.overview .slides {
+  overflow: visible !important;
+}
+.reveal.overview .slides section,
+.reveal.overview .slides section[class*="layout-"] {
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
+/* 개별 슬라이드 섹션
+   - Flexbox Column 레이아웃 (공통 패턴 §3에서 display:flex 적용)
+   - Issue63 후속 수정: height/max-height/overflow override를 ratio-fill 한정으로 분리.
+     Reveal.js fixed dimensions 모드(16:9/3:2)에서는 Reveal이 1080px(또는 1280px) 논리 높이를 설정해야
+     transform: scale 비율 fit이 정상 동작함. 기존 height:auto !important가 이를 깨뜨려 height-bound 시
+     슬라이드가 콘텐츠 높이로 축소되는 버그 발생 → 본 수정에서 ratio-fill로 한정.
+*/
+.reveal .slides section {
+  padding: var(--slide-inner-padding, 0);
+  margin: 0;
+  top: 0;
+  left: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  box-sizing: border-box;
+}
+
+/* ratio-fill 모드 전용: 비율 무제약 viewport 채움 + 콘텐츠 overflow 시 스크롤 */
+.reveal.ratio-fill .slides section {
+  height: auto !important;
+  max-height: 100vh !important;
+  overflow-y: auto !important;
+}
+
+/* 콘텐츠 컨테이너
+   - 남은 세로 공간을 모두 차지 (flex-grow: 1)
+   - 내용이 넘치면 스크롤 (overflow-y: auto)
+   - min-height: 0은 flex item이 내용물 크기보다 작아질 수 있게 함 (스크롤 동작 필수)
+   - max-height: 100% 추가로 부모 높이를 넘지 않도록 제한
+*/
+.reveal .theContents {
+  /* flex properties removed to allow natural flow */
+  overflow-wrap: break-word;
+  /* Prevent horizontal scroll for long words */
+  word-wrap: break-word;
+  font-family: var(--content-font-family, inherit);
+  font-size: var(--content-font-size, 1em);
+  color: var(--content-color, inherit);
+  text-align: var(--content-align, left);
+  padding: var(--content-padding, 0);
+}
+
+/* Preformatted Text */
+.reveal pre {
+  width: 100%;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.reveal pre code {
+  overflow: auto;
+  max-height: none;
+  text-align: left;
+}
+
+/* =========================================================================
+   5. 컴포넌트 (Components) — slide.css §3 이관
+   ========================================================================= */
+/* 리스트 */
+.reveal ul,
+.reveal ol {
+  display: block;
+  text-align: left;
+  padding-left: 1.5em;
+}
+
+/* Nested lists
+   Issue72: !important 제거 — layout-* 셀렉터(higher specificity)가 자연 override */
+.reveal ul ul,
+.reveal ul ol,
+.reveal ol ul,
+.reveal ol ol {
+  display: block;
+  margin-left: 1.5em;
+  margin-top: 0.2em;
+  font-size: 90%;
+}
+
+/* Custom Bullet Styles */
+.reveal li.bullet-dot {
+  list-style-type: disc;
+}
+
+.reveal li.bullet-dash {
+  list-style-type: "- ";
+}
+
+/* 표 */
+.reveal table {
+  width: auto;
+  min-width: 50%;
+  max-width: 90%;
+  border-collapse: collapse;
+  margin: 0.5em auto;
+}
+.reveal table th,
+.reveal table td {
+  padding: 0.4em 1em;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  vertical-align: middle;
+}
+.reveal table thead th {
+  font-weight: bold;
+  background-color: rgba(0, 0, 0, 0.06);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.25);
+}
+.reveal table tbody tr:nth-child(even) {
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+/* Issue 22: 테이블 내 이미지 크기 자동 조절 */
+.reveal table img {
+  max-height: 1.5em;
+  width: auto;
+  vertical-align: middle;
+}
+
+/* 이미지 및 다이어그램 */
+.reveal .media-container {
+  flex-grow: 1;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+}
+
+/* Default (Original) Mode - controlled by body class */
+.reveal .media-container img,
+.reveal .media-container svg {
+  display: block;
+  margin: 0 auto;
+}
+
+/* 1. Original: 원본 크기 유지 (단, 화면 넘지 않음) */
+.media-enlarge-original .reveal .media-container img,
+.media-enlarge-original .reveal .media-container svg {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+
+/* 2. Width: 너비 최대화 (단, contents 영역 높이 초과 금지) */
+.media-enlarge-width .reveal .media-container img,
+.media-enlarge-width .reveal .media-container svg {
+  width: 100% !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: 100% !important;   /* 세로 긴 이미지가 contents 영역 넘지 않도록 클램프 (object-fit:contain 으로 letterbox) */
+  object-fit: contain !important;
+}
+
+/* 3. Height: 높이 최대화 */
+/* Issue: `display: flex !important` 가 모든 section 에 적용되면 reveal.js 가 비활성
+   슬라이드에 inline 으로 부여하는 `display: none` 을 덮어서 cross-page 전환 직후
+   다중 슬라이드가 한 프레임 겹쳐 paint 되는 잔상이 발생. `section.present` 한정으로
+   변경하여 활성 슬라이드만 flex 레이아웃을 강제. height/overflow 도 동일 한정. */
+.media-enlarge-height .reveal .slides section.present {
+  /* Issue63: 100vh → 100% (parent .slides는 ratio 모드에서 Reveal이 1080px 논리 높이 설정,
+     fill 모드에서는 viewport 채움). 100vh는 ratio 모드에서 transform scale 비율 fit을 깨뜨림. */
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: hidden !important;
+  overflow-x: auto !important;
+}
+
+.media-enlarge-height .reveal .theContents {
+  flex-grow: 1 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.media-enlarge-height .reveal .media-container,
+.media-enlarge-height .graph-scroll {
+  height: auto !important;
+  min-height: 0 !important;
+  flex-grow: 1 !important;
+}
+
+.media-enlarge-height .reveal .media-container img,
+.media-enlarge-height .reveal .media-container svg,
+.media-enlarge-height .graph-scroll img,
+.media-enlarge-height .graph-scroll svg {
+  height: 100% !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+
+/* 4. Fit: 화면에 꽉 차게 맞춤 (스크롤 없음) */
+/* Issue: `section.present` 한정 (위 height 모드와 동일 사유 — cross-page 잔상 차단) */
+.media-enlarge-fit .reveal .slides section.present {
+  /* Issue63: 100vh → 100% (ratio 모드 transform scale 비율 fit 보존, 동일 사유) */
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.media-enlarge-fit .reveal .theContents {
+  flex-grow: 1 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.media-enlarge-fit .reveal .media-container,
+.media-enlarge-fit .graph-scroll {
+  height: 100% !important;
+  min-height: 0 !important;
+  flex-grow: 1 !important;
+  overflow: hidden !important;
+}
+
+.media-enlarge-fit .reveal .media-container img,
+.media-enlarge-fit .reveal .media-container svg,
+.media-enlarge-fit .graph-scroll img,
+.media-enlarge-fit .graph-scroll svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+}
+
+/* Handle nested flex layouts (e.g. columns) in fit mode */
+.media-enlarge-fit .reveal .theContents div {
+  flex-grow: 1 !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Hide empty paragraphs that might interfere with flex layout */
+.media-enlarge-fit .reveal .theContents>p:empty {
+  display: none !important;
+}
+
+.graph-scroll {
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.graph-scroll svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* =========================================================================
+   6. 특수 슬라이드 (Special Slides) — slide.css §4 이관
+   ========================================================================= */
+/* 제목 슬라이드 (개요) */
+.reveal section.title-slide {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+/* 챕터 제목 오버레이
+   - 슬라이드 우측 상단에 현재 챕터 제목을 고정 표시
+   - data-chapter-title 속성 값을 content로 사용
+   - pointer-events: none으로 클릭 이벤트가 뒤쪽 슬라이드에 전달되도록 함
+*/
+.reveal section[data-chapter-title]::after {
+  content: attr(data-chapter-title);
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  font-family: var(--outline-title-sub-font-family, var(--global-font-family, inherit));
+  font-size: var(--outline-title-sub-font-size, 1em);
+  color: var(--outline-title-sub-color, inherit);
+  pointer-events: none;
+  z-index: 10;
+  text-transform: none;
+  font-weight: var(--outline-title-sub-font-weight, 500);
+  text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+}
+
+/* 챕터 목록 */
+.chapter-list {
+  font-size: 0.8em;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px 24px;
+  width: 100%;
+  align-self: stretch;
+  list-style-position: inside;
+  padding-left: 0;
+}
+
+.chapter-list li {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* 카드형 챕터 목록 (toc_placeholder_new 실험) */
+.chapter-list.chapter-list--cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  width: 100%;
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+  justify-content: center;
+}
+
+.chapter-list--cards .chapter-card {
+  flex: 0 1 calc((100% - 16px * 2) / 3);
+  min-width: 240px;
+  max-width: 360px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  padding: 16px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  list-style: none;
+}
+
+.chapter-list--cards .chapter-card::marker {
+  content: "";
+}
+
+.chapter-list--cards .chapter-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.chapter-list--cards .chapter-card a {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  font-size: 0.9em;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+/* =========================================================================
+   7. 다분할 레이아웃 (Multi-column / Multi-row) — slide.css §6 이관
+   - Issue34: 좌/우, 상/하, N분할, 그리드
+   - 클래스 alias: .m2-cols/.columns, .m2-col/.column, .m2-rows/.rows, .m2-row/.row
+   ========================================================================= */
+.reveal .m2-cols,
+.reveal .columns {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;   /* top-align — 좌·우 column 콘텐츠 양 다를 때 위쪽 정렬 (center → 짧은 column이 중간에 떠 어색) */
+  justify-content: space-between;
+  gap: 4%;
+  width: 100%;
+  /* Issue96: contents-body(flex column) 안에서 남은 높이 채워서 nested rows가
+     비율대로 분할될 수 있도록 함. 자연 콘텐츠는 영향 없음 (children 자연 크기 유지) */
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Issue96: rows가 중첩될 때만 column 박스를 풀-height로 stretch.
+   단순 image+text 2-col은 기존 center 정렬 유지 (image 수직 중앙) */
+.reveal .m2-cols:has(.m2-rows),
+.reveal .m2-cols:has(.rows),
+.reveal .columns:has(.m2-rows),
+.reveal .columns:has(.rows) {
+  align-items: stretch;
+}
+
+.reveal .m2-col,
+.reveal .column {
+  flex: 1;
+  min-width: 0;
+  /* Issue96: 내부 .m2-rows가 flex item으로 작동하여 column 높이를 채울 수 있도록
+     flex 컨테이너로 변환. 자연 콘텐츠(텍스트/이미지)는 동일하게 top-down 스택 */
+  display: flex;
+  flex-direction: column;
+}
+
+/* Issue95: .m2-rows가 부모 .contents-body(flex column) 의 남은 높이를 채우고,
+   .m2-row가 균등(또는 인라인 height 비례)으로 분할되도록 flex 보강 */
+.reveal .m2-rows,
+.reveal .rows {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.reveal .m2-row,
+.reveal .row {
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  /* Issue95: 행 내부 콘텐츠(텍스트+미디어)가 세로로 쌓이고, .media-container가
+     남은 높이를 채워서 이미지/SVG가 행 경계를 넘지 않도록 flex column 컨테이너로 동작 */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Issue95: .m2-row 내부의 .media-container가 남은 높이를 채우도록.
+   기존 `.contents-body > .media-container` 규칙(theme/default/slide.css)은
+   contents-body 직속 자식만 매칭하므로 row 내부에서는 적용되지 않음 */
+.reveal .m2-row > .media-container,
+.reveal .row > .media-container {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reveal .m2-row > .media-container img,
+.reveal .m2-row > .media-container svg,
+.reveal .row > .media-container img,
+.reveal .row > .media-container svg {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.reveal .card {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.reveal .m2-cols img,
+.reveal .columns img,
+.reveal .m2-rows img,
+.reveal .rows img {
+  max-width: 100%;
+  /* slide 영역 초과 방지 — Reveal.js 논리 높이는 720/683px,
+     scale 변환 후 viewport vh와 다름. min(...)로 vh + 절대 px 양쪽 가드 */
+  max-height: min(60vh, 500px);
+  height: auto;
+  object-fit: contain;
+}
+
+/* m2-col 안의 <p><img></p> wrapper도 flex column 안에서 column 높이 초과 방지 */
+.reveal .m2-col > p,
+.reveal .column > p {
+  min-height: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* =========================================================================
+   8. 디버깅 (Debugging) — slide.css §7 이관
+   ========================================================================= */
+/* Guide Line Mode */
+.guide-line-mode .reveal .slides section {
+  border: 5px solid rgba(255, 0, 0, 0.5) !important;
+  background-color: rgba(255, 0, 0, 0.05) !important;
+}
+
+.guide-line-mode .reveal h1,
+.guide-line-mode .reveal h2,
+.guide-line-mode .reveal h3 {
+  border: 3px solid rgba(0, 255, 0, 0.5) !important;
+  background-color: rgba(0, 255, 0, 0.05) !important;
+}
+
+.guide-line-mode .reveal .theContents {
+  border: 3px solid rgba(0, 0, 255, 0.5) !important;
+  background-color: rgba(0, 0, 255, 0.05) !important;
+}
+
+/* =========================================================================
+   9. Layout 타입별 골격 (Layout Skeletons) — slide.css §8 이관
+   ========================================================================= */
+
+/* === 공통 header/body 구조 === */
+.reveal section[class*="layout-"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Issue415: 좁은 화면(폭 435 미만)의 reveal 스크롤 뷰는 `.reveal-viewport.reveal-scroll .scroll-page section
+   { display:block !important }` 로 위 flex 를 덮어쓴다. 그러면 -body 가 남는 높이를 못 채워 flex:1 로
+   크기를 받는 htmlArt(process·pie 등)가 높이 0 이 된다(아이폰 실기기 보고, WebKit 실측 h=0).
+   스크롤 뷰에서만 발동하는 선택자라 PC 페이지 뷰는 무변경. 사용자 컨펌 2026-09-24 (base.css 가드) */
+.reveal-viewport.reveal-scroll .scroll-page section[class*="layout-"] {
+  display: flex !important;
+}
+
+.reveal section[class*="layout-"] > div[class$="-header"] {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.reveal section[class*="layout-"] > div[class$="-body"] {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* Issue360: padding 은 '기본값' 이므로 명시도 0(:where) + 세로만 선언한다.
+   구 `padding: 1em 0`(0-3-2)은 아래 layout 별 규칙(0-3-1)과 theme 의 0-3-1 선언을
+   전부 이겨서, base 가 스스로 적은 1.5em 조차 한 번도 적용된 적이 없었다.
+   그 충돌을 우회한 흔적이 이미 둘 있다 — layout-chapter 의 `.slides` 4-class 선택자와
+   _blank 의 !important. 같은 함정을 두 번 밟았다는 뜻이라 규칙 쪽을 고친다.
+   가로는 아예 선언하지 않는다: theme 의 `5%` 같은 가로 선언이 자연히 살아야 하고,
+   기본값으로 가로 여백을 강제할 이유도 없다. flex/overflow 는 레이아웃 골격이라
+   명시도를 그대로 둔다(내려가면 closing-body 의 flex-grow:0 등이 되살아나 배치가 바뀐다). */
+:where(.reveal section[class*="layout-"] > div[class$="-body"]) {
+  padding-block: 1em;
+}
+
+/* === Accent line (divider) — 공통 골격, 색상은 theme에서 override === */
+.reveal section[class*="layout-"] > div[class*="-divider"],
+.reveal section[class*="layout-"] .reveal [class*="-divider"] {
+  height: 3px;
+  background: currentColor;
+  margin: 0.5em 0;
+  opacity: 0.6;
+}
+
+/* 1. Cover Layout */
+.reveal section.layout-_cover {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-_cover .cover-header {
+  padding: 2em 0 1em 0;
+}
+
+.reveal section.layout-_cover .cover-title {
+  font-size: 3.2em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-_cover .cover-visual {
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.reveal section.layout-_cover .cover-visual img,
+.reveal section.layout-_cover .cover-visual svg {
+  max-width: 90%;
+  max-height: 80%;
+  width: auto;
+  height: auto;
+}
+
+.reveal section.layout-_cover .cover-meta {
+  flex-shrink: 0;
+  padding: 1em 0;
+  font-size: 1.2em;
+}
+
+/* 2. Contents Layout */
+.reveal section.layout-_contents {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-_contents .contents-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-_contents .contents-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-_contents .contents-divider {
+  width: 40%;
+  margin: 0.5em 0 0 0;
+}
+
+.reveal section.layout-_contents .contents-body {
+  /* Issue360: 구 `padding: 1.5em 0` → `padding-block: 1em`. 전자는 범용 규칙(0-3-2)에
+     눌려 한 번도 적용된 적이 없는 미검증 값이었고, 실제 기준은 줄곧 1em 이었다.
+     가로는 선언하지 않는다 — theme 의 가로 선언이 살아야 한다. 이 규칙(0-3-1)은
+     theme 의 낮은 명시도 부분 선언(ex: `padding-top: 0`, 0-0-4)을 이겨야 하므로
+     :where 기본값에 맡기지 않고 여기 명시한다. theme 의 0-3-1 선언은 나중 로드라 이긴다. */
+  padding-block: 1em;
+}
+
+.reveal section.layout-_contents ul,
+.reveal section.layout-_contents ol {
+  text-align: left;
+  font-size: 1.1em;
+  line-height: 1.6;
+}
+
+/* 2.2 Contents-Full Layout (전체 높이 활용) */
+.reveal section.layout-contents-full {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-contents-full .contents-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-contents-full .contents-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-contents-full .contents-divider {
+  width: 40%;
+  margin: 0.5em 0 0 0;
+}
+
+.reveal section.layout-contents-full .contents-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+  /* Issue360: 구 `1.5em 0` 은 범용 규칙에 눌려 적용된 적 없는 미검증 값. 기준은 1em 이다.
+     가로는 theme 몫이라 선언하지 않는다. 이 자리에 두는 이유는 위 §9 주석 참조. */
+  padding-block: 1em;
+}
+
+.reveal section.layout-contents-full ul,
+.reveal section.layout-contents-full ol {
+  text-align: left;
+  font-size: 1.1em;
+  line-height: 1.6;
+}
+
+/* 3. Split/Image-Text Layout */
+.reveal section.layout-split-image-text {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-split-image-text .split-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-split-image-text .split-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-split-image-text .split-divider {
+  width: 40%;
+  margin: 0.5em 0 0 0;
+}
+
+.reveal section.layout-split-image-text .split-row {
+  display: flex;
+  gap: 2.5em;
+  align-items: flex-start;
+  flex-grow: 1;
+  min-height: 0;
+  padding: 1em 0;
+}
+
+.reveal section.layout-split-image-text .split-left,
+.reveal section.layout-split-image-text .split-right {
+  flex: 1;
+  min-width: 0;
+}
+
+.reveal section.layout-split-image-text .split-left img,
+.reveal section.layout-split-image-text .split-right img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 4. Chapter TOC Layout */
+.reveal section.layout-chapter-toc {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-chapter-toc .chapter-toc-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-chapter-toc .chapter-toc-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-chapter-toc .chapter-toc-divider {
+  width: 40%;
+  margin: 0.5em 0 0 0;
+}
+
+.reveal section.layout-chapter-toc .chapter-toc-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+  /* Issue360: 구 `1.5em 0` 은 범용 규칙에 눌려 적용된 적 없는 미검증 값. 기준은 1em 이다.
+     가로는 theme 몫이라 선언하지 않는다. 이 자리에 두는 이유는 위 §9 주석 참조. */
+  padding-block: 1em;
+}
+
+/* 5. Chapter Layout */
+.reveal section.layout-chapter {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-chapter .chapter-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-chapter .chapter-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-chapter .chapter-divider {
+  width: 40%;
+  margin: 0.5em 0 0 0;
+}
+
+.reveal section.layout-chapter .chapter-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+  /* Issue360: 구 `1.5em 0` 은 범용 규칙에 눌려 적용된 적 없는 미검증 값. 기준은 1em 이다.
+     가로는 theme 몫이라 선언하지 않는다. 이 자리에 두는 이유는 위 §9 주석 참조. */
+  padding-block: 1em;
+}
+
+/* 6. Exercise Layout */
+.reveal section.layout-exercise {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-exercise .exercise-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-exercise .exercise-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-exercise .exercise-divider {
+  width: 40%;
+  margin: 0.5em 0 0 0;
+}
+
+.reveal section.layout-exercise .exercise-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+  /* Issue360: 구 `1.5em 0` 은 범용 규칙에 눌려 적용된 적 없는 미검증 값. 기준은 1em 이다.
+     가로는 theme 몫이라 선언하지 않는다. 이 자리에 두는 이유는 위 §9 주석 참조. */
+  padding-block: 1em;
+}
+
+/* 6.2 Exercise-Small Layout */
+.reveal section.layout-exercise-small {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-exercise-small .exercise-header {
+  padding: 1em 0;
+}
+
+.reveal section.layout-exercise-small .exercise-title {
+  font-size: 2.2em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-exercise-small .exercise-divider {
+  width: 30%;
+  margin: 0.3em 0 0 0;
+  height: 2px;
+}
+
+.reveal section.layout-exercise-small .exercise-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 1em 0;
+}
+
+/* 8. Blank Layout */
+.reveal section.layout-_blank {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-_blank .blank-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-_blank .blank-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-_blank .blank-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+  /* Issue360: 구 `1.5em 0` 은 범용 규칙에 눌려 적용된 적 없는 미검증 값. 기준은 1em 이다.
+     가로는 theme 몫이라 선언하지 않는다. 이 자리에 두는 이유는 위 §9 주석 참조. */
+  padding-block: 1em;
+}
+
+/* image-only / full-video 자동 감지 시 풀스크린 미디어 표시 (공통 패턴) */
+/* 특이도 (0,3,2) — L1129 `.reveal section[class*="layout-"]` (0,2,2) 와 충돌 회피.
+   두 클래스(`.layout-_blank` + `.layout-_blank--full-*`) 동시 매칭으로 source order 의존 제거 */
+.reveal section.layout-_blank.layout-_blank--full-image,
+.reveal section.layout-_blank.layout-_blank--full-video {
+  padding: 0;
+}
+.reveal section.layout-_blank--full-image .blank-header,
+.reveal section.layout-_blank--full-video .blank-header {
+  display: none;
+}
+.reveal section.layout-_blank--full-image .blank-body,
+.reveal section.layout-_blank--full-video .blank-body {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.reveal section.layout-_blank--full-image .blank-body p,
+.reveal section.layout-_blank--full-video .blank-body p,
+.reveal section.layout-_blank--full-video .blank-body .media-container {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.reveal section.layout-_blank--full-image .blank-body img,
+.reveal section.layout-_blank--full-video .blank-body video {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* 9. Closing Layout */
+.reveal section.layout-closing {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 2em;
+}
+
+.reveal section.layout-closing .closing-header {
+  margin-bottom: 1em;
+}
+
+.reveal section.layout-closing .closing-title {
+  font-size: 3.2em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-closing .closing-body {
+  flex-grow: 0;
+  padding: 1em 0;
+  font-size: 1.3em;
+}
+
+/* TOC (목차) Layout */
+.reveal section.layout-toc {
+  justify-content: flex-start;
+}
+
+.reveal section.layout-toc .toc-header {
+  padding: 1.5em 0;
+}
+
+.reveal section.layout-toc .toc-title {
+  font-size: 2.8em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reveal section.layout-toc .toc-body {
+  flex-grow: 1;
+  overflow-y: auto;
+  min-height: 0;
+  /* Issue360: 구 `1.5em 0` 은 범용 규칙에 눌려 적용된 적 없는 미검증 값. 기준은 1em 이다.
+     가로는 theme 몫이라 선언하지 않는다. 이 자리에 두는 이유는 위 §9 주석 참조. */
+  padding-block: 1em;
+}
+
+.reveal section.layout-toc .toc-markmap {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+/* =========================================================================
+   10. Layout-* 공통 패딩 + 헤더 정렬 + 리스트 마커 — slide.css §9.5·§9.6 이관
+   - 두 테마 동일 마커 사용 → Common 분류 (사용자 결정)
+   - 색상은 var(--kn-text)가 아닌 currentColor/inherit 사용 → theme이 자유롭게 설정
+   ========================================================================= */
+/* layout-* 슬라이드 공통 패딩
+   주의: position 속성을 설정하지 말 것. reveal.js 기본 position:absolute 가
+   pseudo-element 의 positioned ancestor 역할을 이미 수행하며, 여기서 relative 로
+   덮으면 슬라이드 스택이 깨져 자동 layout 슬라이드가 viewport 밖으로 밀려남 (Issue54). */
+.reveal section[class*="layout-"] {
+  padding: 28px 56px 56px 56px;
+}
+
+/* 본문 영역 헤더 정렬: 제목은 가운데 정렬을 기본으로 함 */
+.reveal section[class*="layout-"] > div[class$="-header"] {
+  text-align: center;
+  align-items: center;
+}
+
+/* 리스트 — 레벨별 마커 차별화 */
+.reveal section[class*="layout-"] ul,
+.reveal section[class*="layout-"] ol {
+  list-style: none;
+  padding-left: 0;
+}
+
+.reveal section[class*="layout-"] ul > li,
+.reveal section[class*="layout-"] ol > li {
+  position: relative;
+  padding-left: 1.4em;
+  line-height: 1.7;
+  margin: 0.18em 0;
+}
+
+/* L1: ● */
+.reveal section[class*="layout-"] ul > li::before {
+  content: "●";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: currentColor;
+  font-size: 0.8em;
+}
+
+/* L2: ─ (em dash) */
+.reveal section[class*="layout-"] ul ul > li::before {
+  content: "─";
+  font-size: 0.95em;
+}
+
+/* L3: ▶ */
+.reveal section[class*="layout-"] ul ul ul > li::before {
+  content: "▶";
+  font-size: 0.7em;
+  top: 0.18em;
+}
+
+/* L4·L5: • (작은 점) */
+.reveal section[class*="layout-"] ul ul ul ul > li::before,
+.reveal section[class*="layout-"] ul ul ul ul ul > li::before {
+  content: "•";
+  font-size: 0.9em;
+}
+
+/* 들여쓰기 누적
+   Issue72: !important 제거 — 본 셀렉터 specificity (0,1,1,2)가 base nested list (0,0,1,2)보다 높아 자연 우선 */
+.reveal section[class*="layout-"] ul ul {
+  margin-left: 1.2em;
+  font-size: 100%; /* 글로벌의 90% 축소 무시 — 가독성 우선 */
+}
+
+/* =========================================================================
+   11. 반응형 (Responsive) — cover-title clamp 공식 (Issue62)
+   - 공식 근거: _doc_design/css.md §3.2
+   - 30자 한·영 혼합 가정, 5vw = 100/(30 × 0.6)
+   ========================================================================= */
+.reveal section.layout-_cover .cover-title {
+  font-size: clamp(1.2em, 5vw, 3.4em);
+}
+
+/* =========================================================================
+   12. Standalone agenda.html — ratio fit + letterbox (Issue69)
+   - reveal.js 컨텍스트 없는 standalone 페이지에서 cfg.slideRatio 기반 ratio fit
+   - body.agenda-page = letterbox 컨테이너 (cover의 .reveal 흰색 bg와 일관성 확보)
+   - .agenda-frame   = ratio 박스 (var(--slide-ratio) 활용 min() 공식)
+   - html.ratio-fill = frame이 viewport 채움 (auto 산술 불가 회피용 override)
+   ========================================================================= */
+body.agenda-page {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Issue271: 하드코딩 #ffffff → var(--m2-bg) 로 테마 배경 반응 (standalone agenda letterbox). 미정의 시 #ffffff fallback */
+  background: var(--m2-bg, #ffffff);
+  overflow: hidden;
+  font-family: var(--global-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif);
+}
+.agenda-frame {
+  /* outer padding 반영: viewport 단위에서 좌우/상하 padding 합계만큼 차감 */
+  width: min(
+    calc(100vw - 2 * var(--slide-outer-padding, 0px)),
+    calc((100vh - 2 * var(--slide-outer-padding, 0px)) * var(--slide-ratio))
+  );
+  height: min(
+    calc(100vh - 2 * var(--slide-outer-padding, 0px)),
+    calc((100vw - 2 * var(--slide-outer-padding, 0px)) / var(--slide-ratio))
+  );
+  /* Issue271: 하드코딩 #ffffff → var(--m2-bg) 로 테마 배경 반응 (ratio frame). 미정의 시 #ffffff fallback */
+  background: var(--m2-bg, #ffffff);
+  overflow: hidden;
+  position: relative;
+}
+html.ratio-fill .agenda-frame {
+  width: calc(100vw - 2 * var(--slide-outer-padding, 0px));
+  height: calc(100vh - 2 * var(--slide-outer-padding, 0px));
+}
+.agenda-frame .layout-_toc,
+.agenda-frame .layout-_agenda {
+  padding: 24px;
+  box-sizing: border-box;
+  height: 100%;
+}
+.agenda-frame .toc-mindmap-svg {
+  width: 100%;
+  height: calc(100% - 200px);
+  display: block;
+}
+.agenda-frame .toc-markmap {
+  padding: 12px 0;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * Issue234 — source slot (출처·인용) 기본 스타일 (모든 theme 공통)
+ * `::: source ...출처... :::` fenced div → 슬라이드 하단 가운데 작은 글씨
+ * theme/{name}/slide.css 가 색·강조 override 가능 (font-size·position 등 보존 권장)
+ * ────────────────────────────────────────────────────────────────────────── */
+.reveal .m2-source {
+  position: absolute;
+  bottom: -0.3em;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.28em;
+  font-style: italic;
+  color: var(--m2-text, #111);
+  opacity: 0.55;
+  pointer-events: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 1em;
+  box-sizing: border-box;
+}
+.reveal .m2-source p {
+  margin: 0;
+  line-height: 1.4;
+}
+.reveal .m2-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+.reveal .m2-source a::after {
+  content: ' (' attr(href) ')';
+  margin-left: 0.3em;
+  font-style: normal;
+  opacity: 0.7;
+  text-decoration: none;
+}
+
+</style>
+<style data-m2slide-palette="default">
+
+</style>
+<style>
+    /* Issue110/125: visibility 가드 — Reveal·agenda 양쪽 컨테이너 적용 */
+    html.m2-initial-loading .reveal,
+    html.m2-initial-loading .agenda-frame,
+    html.m2-cross-loading .reveal,
+    html.m2-cross-loading .agenda-frame,
+    body.m2-cross-loading .reveal,
+    body.m2-cross-loading .agenda-frame { visibility: hidden; }
+</style>
+<style data-m2slide-print="agenda">
+/* Issue402: agenda 가 PDF 에 들어간다 — 다운로드 버튼은 웹 UI 이지 인쇄물의 일부가 아니다.
+   base.css·theme 를 건드리지 않고 이 페이지에만 건다(base.css 는 전 프로젝트 공유라 가드 대상). */
+@media print { .toc-page-downloads { display: none !important; } }
+</style>
+<style data-m2slide-agenda="groups">
+.layout-_agenda-groups { box-sizing: border-box; height: 100%; padding: 3% 4%; display: flex; flex-direction: column; overflow: hidden; }
+.layout-_agenda-groups .agenda-groups { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--agenda-group-cols, 3), minmax(0, 1fr)); gap: 1.2em; align-content: start; }
+.layout-_agenda-groups .agenda-group { min-width: 0; }
+.layout-_agenda-groups .agenda-group-title { margin: 0 0 .4em; font-size: 1.05em; }
+.layout-_agenda-groups .agenda-group-items { margin: 0; padding-left: 1.1em; font-size: .85em; line-height: 1.5; }
+.layout-_agenda-groups a { color: inherit; text-decoration: none; }
+.layout-_agenda-groups a:hover { text-decoration: underline; }
+</style>
+<link rel="stylesheet" href="css/custom.css?v=1796043257130">
+  <link rel="stylesheet" href="css/extra.css?v=1796043257130">
+</head>
+<body class="agenda-page" data-nav-indicator="page">
+<div class="agenda-frame">
+<div class="layout-_cards layout-_toc layout-_agenda-groups"><header class="toc-page-header"><h1 class="toc-page-title">Agenda</h1></header><div class="agenda-groups" data-count="5">
+<section class="agenda-group"><h2 class="agenda-group-title"><a href="01-day1.html">1일차 — 아키텍처, 스토리지, 이관 전략</a></h2><ul class="agenda-group-items"><li data-layout="_mg"><a href="01-day1.html#/3">4일 과정 흐름 — 수집에서 적재까지</a></li><li data-layout="_mg"><a href="01-day1.html#/4">아키텍처 — 해법이 새 문제를 낳는 사슬</a></li><li data-layout="contents-full"><a href="01-day1.html#/5">1-0. 여는 절 — 4일 흐름과 시나리오 미리보기</a></li><li data-layout="contents-full"><a href="01-day1.html#/13">1-1. 수명 주기와 아키텍처 진화</a></li><li data-layout="contents-full"><a href="01-day1.html#/43">1-2. 스토리지 계층화와 비용 최적화</a></li><li data-layout="contents-full"><a href="01-day1.html#/54">1-3. 레이크하우스 저장 계층 솔루션 소개</a></li><li data-layout="contents-full"><a href="01-day1.html#/86">1-4. ELT 와 데이터 업데이트 패턴</a></li><li data-layout="contents-full"><a href="01-day1.html#/99">1-5. 이관 전략·증분 이관(HWM)과 시나리오 소개</a></li><li data-layout="contents-full"><a href="01-day1.html#/115">1-6. 인프라 배포 점검 — 3일차 구현 전 환경 확정</a></li><li data-layout="summary"><a href="01-day1.html#/127">1-7. 닫는 절 — 1일차 정리</a></li></ul></section>
+<section class="agenda-group"><h2 class="agenda-group-title"><a href="02-day2.html">2일차 — 수집, 오케스트레이션, DataOps, AI 에이전트 입문</a></h2><ul class="agenda-group-items"><li data-layout="_mg"><a href="02-day2.html#/3">수집 — 깨진 메시지 한 건이 DLQ 로 빠짐</a></li><li data-layout="contents-full"><a href="02-day2.html#/4">2-0. 여는 절 — 1일차에서 이어받기</a></li><li data-layout="contents-full"><a href="02-day2.html#/7">2-1. 데이터 수집 아키텍처 및 전략</a></li><li data-layout="contents-full"><a href="02-day2.html#/19">2-2. Kafka 핵심 컴포넌트와 솔루션 소개</a></li><li data-layout="contents-full"><a href="02-day2.html#/42">2-3. 변경 데이터 캡처(CDC)</a></li><li data-layout="contents-full"><a href="02-day2.html#/53">2-4. 스키마 진화 및 오류 처리</a></li><li data-layout="contents-full"><a href="02-day2.html#/60">2-5. 오케스트레이션과 Airflow</a></li><li data-layout="contents-full"><a href="02-day2.html#/79">2-6. DataOps 및 모니터링</a></li><li data-layout="contents-full"><a href="02-day2.html#/87">2-7. AI 코딩의 진화와 DE 의 Agent Engineering</a></li><li data-layout="summary"><a href="02-day2.html#/109">2-8. 닫는 절 — 2일차 정리</a></li></ul></section>
+<section class="agenda-group"><h2 class="agenda-group-title"><a href="03-day3.html">3일차 — 시나리오 ① 초기 이관</a></h2><ul class="agenda-group-items"><li data-layout="_mg"><a href="03-day3.html#/3">초기 이관 — 건수가 두 배가 되는 고장</a></li><li data-layout="_contents"><a href="03-day3.html#/4">3-0. 여는 절 — 시나리오 ① 브리핑</a></li><li data-layout="_contents"><a href="03-day3.html#/21">3-1. 수집과 발행 — producer</a></li><li data-layout="_contents"><a href="03-day3.html#/35">3-2. 소비와 적재 — consumer · 업로드 · INSERT</a></li><li data-layout="contents-full"><a href="03-day3.html#/49">3-3. 정합성 검증</a></li><li data-layout="_contents"><a href="03-day3.html#/61">3-4. ELT 변환</a></li><li data-layout="summary"><a href="03-day3.html#/70">3-5. 닫는 절 — 3일차 정리</a></li></ul></section>
+<section class="agenda-group"><h2 class="agenda-group-title"><a href="04-day4.html">4일차 — 시나리오 ② 증분 이관과 운영 자동화</a></h2><ul class="agenda-group-items"><li data-layout="_mg"><a href="04-day4.html#/3">증분 이관 — HWM 전진과 변경분 MERGE</a></li><li data-layout="_contents"><a href="04-day4.html#/4">4-0. 여는 절 — 시나리오 ② 브리핑</a></li><li data-layout="_contents"><a href="04-day4.html#/12">4-1. HWM 저장과 증분 수집</a></li><li data-layout="_contents"><a href="04-day4.html#/24">4-2. MERGE 반영 · 멱등 · 지연 도착</a></li><li data-layout="_contents"><a href="04-day4.html#/38">4-3. Airflow 로 파이프라인 자동화</a></li><li data-layout="_contents"><a href="04-day4.html#/54">4-4. 통합 점검과 과정 마무리</a></li></ul></section>
+<section class="agenda-group"><h2 class="agenda-group-title"><a href="05-appendix.html">부록 — 처음 듣는 용어와 개념</a></h2><ul class="agenda-group-items"><li data-layout="contents-full"><a href="05-appendix.html#/3">부록 사용법 — 어느 장을 펴면 되나</a></li><li data-layout="contents-full"><a href="05-appendix.html#/4">A-1. 데이터 형태와 형식</a></li><li data-layout="contents-full"><a href="05-appendix.html#/9">B-1. 분산 처리 기초 — 무엇이고 왜 쓰나</a></li><li data-layout="contents-full"><a href="05-appendix.html#/19">C-1. 클라우드 기초 — 무엇이고 왜 쓰나</a></li><li data-layout="contents-full"><a href="05-appendix.html#/27">D-1. Kafka 기본 — 무엇이고 왜 쓰나</a></li><li data-layout="contents-full"><a href="05-appendix.html#/38">E-1. Iceberg 테이블 — 무엇이고 왜 쓰나</a></li><li data-layout="contents-full"><a href="05-appendix.html#/43">F-1. 이관과 변환</a></li><li data-layout="contents-full"><a href="05-appendix.html#/53">G-1. 개발 도구</a></li></ul></section>
+</div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/markmap-view@0.18.12/dist/browser/index.js"></script>
+<script>
+(function(){
+  const tocData = {"content":"","children":[{"content":"<a href=\"01-day1.html\">1일차 — 아키텍처, 스토리지, 이관 전략</a>","children":[{"content":"<a href=\"01-day1.html#/1\">1일차 — 아키텍처, 스토리지, 이관 전략</a>","children":[]},{"content":"<a href=\"01-day1.html#/3\">4일 과정 흐름 — 수집에서 적재까지</a>","children":[]},{"content":"<a href=\"01-day1.html#/4\">아키텍처 — 해법이 새 문제를 낳는 사슬</a>","children":[]},{"content":"<a href=\"01-day1.html#/5\">1-0. 여는 절 — 4일 흐름과 시나리오 미리보기</a>","children":[]},{"content":"<a href=\"01-day1.html#/6\">과정 목표 — 구조를 이해하고 이관을 직접 완성함</a>","children":[]},{"content":"<a href=\"01-day1.html#/7\">전반부 개념, 후반부 구현 — 4일을 둘로 나눔</a>","children":[]},{"content":"<a href=\"01-day1.html#/8\">시나리오 미리보기 — REST → Kafka → Iceberg</a>","children":[]},{"content":"<a href=\"01-day1.html#/9\">시나리오 미리보기 — 구성 요소와 이관 방식</a>","children":[]},{"content":"<a href=\"01-day1.html#/10\">과정에서 쓰는 도구 — 4일 동안 만나는 열두 가지</a>","children":[]},{"content":"<a href=\"01-day1.html#/11\">실습 환경 — 내 PC 의 VS Code 로 내 서버 한 대에 접속해 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/12\">VS Code 화면은 네 영역 — 접속하면 넷 다 서버 쪽을 봄</a>","children":[]},{"content":"<a href=\"01-day1.html#/13\">1-1. 수명 주기와 아키텍처 진화</a>","children":[]},{"content":"<a href=\"01-day1.html#/14\">1-1. 수명 주기와 아키텍처 진화 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/15\">빅데이터란 — 기존 도구로 감당하기 어려운 데이터</a>","children":[]},{"content":"<a href=\"01-day1.html#/16\">데이터 종류 — 정형, 반정형, 비정형</a>","children":[]},{"content":"<a href=\"01-day1.html#/17\">RDB 의 한계 — 한 대를 키우는 데는 끝이 있음</a>","children":[]},{"content":"<a href=\"01-day1.html#/18\">NoSQL(Not Only SQL) — 조인을 내주고 수평 확장을 얻음</a>","children":[]},{"content":"<a href=\"01-day1.html#/19\">분산 처리 원리 — 쪼개 두고, 계산을 데이터로 보냄</a>","children":[]},{"content":"<a href=\"01-day1.html#/20\">HDFS 구조 — NameNode 는 위치, DataNode 는 블록</a>","children":[]},{"content":"<a href=\"01-day1.html#/21\">공식 문서 그림 — HDFS 의 읽기·쓰기 길</a>","children":[]},{"content":"<a href=\"01-day1.html#/22\">MapReduce — 나눠 세고 모아서 더함</a>","children":[]},{"content":"<a href=\"01-day1.html#/23\">하둡 생태계 — 역할별로 나뉜 오픈소스 묶음</a>","children":[]},{"content":"<a href=\"01-day1.html#/24\">Spark — 중간 결과를 메모리에 두고 이어 계산함</a>","children":[]},{"content":"<a href=\"01-day1.html#/25\">SQL on Hadoop — 코드 대신 SQL 로 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/26\">하둡의 대가 — 저장과 계산이 한 몸이라 생긴 비용</a>","children":[]},{"content":"<a href=\"01-day1.html#/27\">빅데이터 솔루션 지도 — 영역을 알면 제품이 바뀌어도 자리를 찾음</a>","children":[]},{"content":"<a href=\"01-day1.html#/28\">전통 ETL — 원천 DB, ETL 서버, DW 세 칸과 그 한계</a>","children":[]},{"content":"<a href=\"01-day1.html#/29\">Data Lake — 원본을 형식 그대로 쌓는 호수</a>","children":[]},{"content":"<a href=\"01-day1.html#/30\">클라우드 컴퓨팅 — 서버를 사지 않고 빌려 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/31\">온프레미스와 클라우드 — 미리 사는가, 쓴 만큼 내는가</a>","children":[]},{"content":"<a href=\"01-day1.html#/32\">책임 층 — 계단을 오를수록 직접 맡는 층이 줄어듦</a>","children":[]},{"content":"<a href=\"01-day1.html#/33\">책임 공유 모델 — 클라우드 «의» 보안과 클라우드 «안» 의 보안</a>","children":[]},{"content":"<a href=\"01-day1.html#/34\">2-tier 구조와 네 가지 문제 — 레이크와 DW 를 함께 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/35\">🔴 Data swamp — 정리 없이 쌓인 레이크는 늪이 됨</a>","children":[]},{"content":"<a href=\"01-day1.html#/36\">Lakehouse — 열린 포맷 위에 트랜잭션 층을 얹음</a>","children":[]},{"content":"<a href=\"01-day1.html#/37\">정리 — 해법이 새 문제를 낳으며 DW 에서 Lakehouse 까지 옴</a>","children":[]},{"content":"<a href=\"01-day1.html#/38\">수명 주기 — 생성에서 서빙까지 단계마다 따질 질문</a>","children":[]},{"content":"<a href=\"01-day1.html#/39\">Undercurrents 6종 — 수명 주기 전체를 떠받치는 기반</a>","children":[]},{"content":"<a href=\"01-day1.html#/40\">Modern Data Stack — 구성요소를 역할별로 나눔</a>","children":[]},{"content":"<a href=\"01-day1.html#/41\">이번 과정의 컴포넌트 지도 — 무엇이 어디에 놓이나</a>","children":[]},{"content":"<a href=\"01-day1.html#/42\">클라우드 DW 대조 — Redshift·Snowflake 는 1줄씩</a>","children":[]},{"content":"<a href=\"01-day1.html#/43\">1-2. 스토리지 계층화와 비용 최적화</a>","children":[]},{"content":"<a href=\"01-day1.html#/44\">1-2. 스토리지 계층화와 비용 최적화 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/45\">Hot·Warm·Cold 분류 기준 — 접근 빈도와 나이로 나눔</a>","children":[]},{"content":"<a href=\"01-day1.html#/46\">S3 클래스와 수명 주기 정책 — 기간이 지나면 자동으로 내림</a>","children":[]},{"content":"<a href=\"01-day1.html#/47\">행 지향과 열 지향 — 분석은 필요한 컬럼만 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/48\">공식 문서 그림 — Parquet 은 행 묶음 안에 컬럼을 쌓음</a>","children":[]},{"content":"<a href=\"01-day1.html#/49\">파일 포맷과 압축 — 용도에 맞춰 고름</a>","children":[]},{"content":"<a href=\"01-day1.html#/50\">실측 — 같은 1만 건을 형식별로 저장한 크기</a>","children":[]},{"content":"<a href=\"01-day1.html#/51\">파티션 구조 — 날짜별 폴더로 나눠 필요한 폴더만 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/52\">파일 크기 — 작은 파일이 많으면 조회가 느려짐</a>","children":[]},{"content":"<a href=\"01-day1.html#/53\">레이크 영역 — 원본, 정제, 집계로 나눠 쌓음</a>","children":[]},{"content":"<a href=\"01-day1.html#/54\">1-3. 레이크하우스 저장 계층 솔루션 소개</a>","children":[]},{"content":"<a href=\"01-day1.html#/55\">1-3. 레이크하우스 저장 계층 솔루션 소개 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/56\">AWS 글로벌 인프라 — 리전, 가용 영역, 엣지</a>","children":[]},{"content":"<a href=\"01-day1.html#/57\">리전 안의 구조 — 서울 리전을 펼쳐 봄</a>","children":[]},{"content":"<a href=\"01-day1.html#/58\">AWS 서비스 지도 — DE 가 자주 쓰는 것만 추림</a>","children":[]},{"content":"<a href=\"01-day1.html#/59\">요금 원리 — 무엇에 과금되는가</a>","children":[]},{"content":"<a href=\"01-day1.html#/60\">AWS 콘솔 — 검색창·리전·계정 메뉴의 실제 위치</a>","children":[]},{"content":"<a href=\"01-day1.html#/61\">🖥️ 시연 D1-3-1 — 콘솔 첫 3분: 로그인 직후 확인할 것</a>","children":[]},{"content":"<a href=\"01-day1.html#/62\">AWS 기본 개념 — 계정·리전·IAM 역할</a>","children":[]},{"content":"<a href=\"01-day1.html#/63\">IAM 구성요소 — 사용자, 그룹, 정책, 역할</a>","children":[]},{"content":"<a href=\"01-day1.html#/64\">🖥️ 시연 D1-3-2 — IAM 사용자 화면: 권한 탭과 보안 자격 탭</a>","children":[]},{"content":"<a href=\"01-day1.html#/65\">자격 증명 — 코드에 넣지 않고 환경변수로 받음</a>","children":[]},{"content":"<a href=\"01-day1.html#/66\">이 과정이 쓰는 데이터 서비스 셋 — S3·Glue·Athena</a>","children":[]},{"content":"<a href=\"01-day1.html#/67\">S3 — 버킷, 객체, 키</a>","children":[]},{"content":"<a href=\"01-day1.html#/68\">S3 보호 장치 — 공개 차단, 버전 관리, 암호화</a>","children":[]},{"content":"<a href=\"01-day1.html#/69\">Data Catalog 가 중심 — 여러 엔진이 같은 장부를 봄</a>","children":[]},{"content":"<a href=\"01-day1.html#/70\">공식 문서 그림 — Glue 의 Crawler·Catalog·Job</a>","children":[]},{"content":"<a href=\"01-day1.html#/71\">Athena — 서버 없이 S3 를 SQL 로 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/72\">🔴 Athena 에서 자주 막히는 곳 — 오류 이름부터 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/73\">네트워크 기초 — VPC, 서브넷, 보안 그룹</a>","children":[]},{"content":"<a href=\"01-day1.html#/74\">Hive 대비 — 파티션을 사람이 아니라 테이블이 관리함</a>","children":[]},{"content":"<a href=\"01-day1.html#/75\">하둡과 AWS 대응표 — 1:1 이 아닌 항목 포함</a>","children":[]},{"content":"<a href=\"01-day1.html#/76\">장부 비유 — 서가를 훑지 않고 장부를 바꿔 끼움</a>","children":[]},{"content":"<a href=\"01-day1.html#/77\">Iceberg 메타데이터 계층 — 목록 파일이 한 단계씩 가리킴</a>","children":[]},{"content":"<a href=\"01-day1.html#/78\">공식 문서 그림 — 카탈로그에서 데이터 파일까지</a>","children":[]},{"content":"<a href=\"01-day1.html#/79\">스냅샷 — 쓰기마다 생기는 버전</a>","children":[]},{"content":"<a href=\"01-day1.html#/80\">스키마 진화 — 메타데이터만 바꾸고 고유 ID 로 추적함</a>","children":[]},{"content":"<a href=\"01-day1.html#/81\">Spark 없이 적재하는 경로 — S3 staging 에서 INSERT·MERGE</a>","children":[]},{"content":"<a href=\"01-day1.html#/82\">🖥️ 시연 D1-3-3~5 — Iceberg 테이블을 만들고 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/83\">🖥️ 시연 D1-3-3 — 테이블 생성과 적재·조회</a>","children":[]},{"content":"<a href=\"01-day1.html#/84\">🖥️ 시연 D1-3-4 — 스키마 진화를 메타데이터 변경으로 확인함</a>","children":[]},{"content":"<a href=\"01-day1.html#/85\">🖥️ 시연 D1-3-5 — Time Travel 로 옛 스냅샷을 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/86\">1-4. ELT 와 데이터 업데이트 패턴</a>","children":[]},{"content":"<a href=\"01-day1.html#/87\">1-4. ELT 와 데이터 업데이트 패턴 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/88\">ETL 과 ELT — 변환을 어디서 하나</a>","children":[]},{"content":"<a href=\"01-day1.html#/89\">ELT 가 가능해진 배경 — 저장과 연산이 나뉨</a>","children":[]},{"content":"<a href=\"01-day1.html#/90\">갱신 패턴 4종 — 원본을 어떻게 반영하나</a>","children":[]},{"content":"<a href=\"01-day1.html#/91\">Truncate-Reload 와 Insert-only — 언제 맞나</a>","children":[]},{"content":"<a href=\"01-day1.html#/92\">Upsert — MERGE INTO 골격</a>","children":[]},{"content":"<a href=\"01-day1.html#/93\">🔴 MERGE 소스에 같은 키가 둘이면 실패함</a>","children":[]},{"content":"<a href=\"01-day1.html#/94\">COW 와 MOR — 재인쇄와 정오표</a>","children":[]},{"content":"<a href=\"01-day1.html#/95\">COW 와 MOR 비교 — Athena 는 MOR 만 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/96\">Athena 의 UPDATE·DELETE — 원본 대신 삭제 파일이 생김</a>","children":[]},{"content":"<a href=\"01-day1.html#/97\">Compaction 순환 — 쌓이면 합치고 지우고 다시 쌓음</a>","children":[]},{"content":"<a href=\"01-day1.html#/98\">Athena SQL — CTAS 와 View 로 변환함</a>","children":[]},{"content":"<a href=\"01-day1.html#/99\">1-5. 이관 전략·증분 이관(HWM)과 시나리오 소개</a>","children":[]},{"content":"<a href=\"01-day1.html#/100\">1-5. 이관 전략·증분 이관(HWM)과 시나리오 소개 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/101\">Big Bang 과 단계적 이관 — 한 번에 옮길지 나눠 옮길지</a>","children":[]},{"content":"<a href=\"01-day1.html#/102\">컷오버 순서 — 입력을 멈추고 마지막 동기화</a>","children":[]},{"content":"<a href=\"01-day1.html#/103\">정합성 검증 — 같은 시각의 소스와 대조함</a>","children":[]},{"content":"<a href=\"01-day1.html#/104\">HWM — 마지막으로 가져온 지점을 적어 둠</a>","children":[]},{"content":"<a href=\"01-day1.html#/105\">🔴 HWM 을 적재가 끝난 시점으로 잡으면 변경이 빠짐</a>","children":[]},{"content":"<a href=\"01-day1.html#/106\">HWM 순환 — 배치마다 읽고 발행하고 확인한 뒤 저장함</a>","children":[]},{"content":"<a href=\"01-day1.html#/107\">(updated_at, id) 쌍 — 같은 시각 다건을 나누는 열쇠</a>","children":[]},{"content":"<a href=\"01-day1.html#/108\">겹침 구간 — 늦게 도착한 변경을 다시 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/109\">중복 흡수 — 겹침 조회와 MERGE 를 한 쌍으로 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/110\">삭제 플래그 — HWM 은 물리 삭제를 볼 수 없음</a>","children":[]},{"content":"<a href=\"01-day1.html#/111\">재처리 시 HWM 되돌리기 — 과거 지점부터 다시 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/112\">후반부 시나리오 — REST → Kafka → Iceberg 구조</a>","children":[]},{"content":"<a href=\"01-day1.html#/113\">API 명세 개요 — 요청 넷과 오류 처리</a>","children":[]},{"content":"<a href=\"01-day1.html#/114\">시나리오 자료 — 명세·미완성 스크립트·체크포인트</a>","children":[]},{"content":"<a href=\"01-day1.html#/115\">1-6. 인프라 배포 점검 — 3일차 구현 전 환경 확정</a>","children":[]},{"content":"<a href=\"01-day1.html#/116\">🙋 실습 P1-6-1 — 내 서버에 접속하고 신원 확인</a>","children":[]},{"content":"<a href=\"01-day1.html#/117\">🙋 실습 P1-6-2 — S3·Glue·Athena 접근 확인</a>","children":[]},{"content":"<a href=\"01-day1.html#/118\">🙋 실습 P1-6-3 — Kafka·Airflow 접속 확인</a>","children":[]},{"content":"<a href=\"01-day1.html#/119\">🙋 실습 P1-6-4 — REST 서버 호출과 응답 대조</a>","children":[]},{"content":"<a href=\"01-day1.html#/120\">🙋 실습 P1-6-5 — Claude 접속과 첫 질의</a>","children":[]},{"content":"<a href=\"01-day1.html#/121\">Claude Code 조작 기초 — 허락·중단·비우기·되돌리기</a>","children":[]},{"content":"<a href=\"01-day1.html#/122\">🖥️ 시연 D1-6-1 — 허락 고르기·중단·되돌리기·비우기를 한 번씩</a>","children":[]},{"content":"<a href=\"01-day1.html#/123\">🧰 /health 대신 forbidden 이 옴 — 허용되지 않은 위치에서 접속함</a>","children":[]},{"content":"<a href=\"01-day1.html#/124\">🧰 오류 없이 엉뚱한 곳에 붙음 — 환경변수가 비어 기본값이 쓰임</a>","children":[]},{"content":"<a href=\"01-day1.html#/125\">🔴 점검 실패를 3일차까지 미루면 구현이 멈춤</a>","children":[]},{"content":"<a href=\"01-day1.html#/126\">✅ 검증 P1-6 — 환경이 3일차 구현을 받을 수 있는지</a>","children":[]},{"content":"<a href=\"01-day1.html#/127\">1-7. 닫는 절 — 1일차 정리</a>","children":[]},{"content":"<a href=\"01-day1.html#/128\">🎬 2일차 예고 — 수집·오케스트레이션·DataOps·AI 에이전트</a>","children":[]}]},{"content":"<a href=\"02-day2.html\">2일차 — 수집, 오케스트레이션, DataOps, AI 에이전트 입문</a>","children":[{"content":"<a href=\"02-day2.html#/1\">2일차 — 수집, 오케스트레이션, DataOps, AI 에이전트 입문</a>","children":[]},{"content":"<a href=\"02-day2.html#/3\">수집 — 깨진 메시지 한 건이 DLQ 로 빠짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/4\">2-0. 여는 절 — 1일차에서 이어받기</a>","children":[]},{"content":"<a href=\"02-day2.html#/5\">🔗 1일차에서 이어받는 것 — 이관 전략과 HWM</a>","children":[]},{"content":"<a href=\"02-day2.html#/6\">2일차 목표 — 수집에서 AI 에이전트까지 네 질문</a>","children":[]},{"content":"<a href=\"02-day2.html#/7\">2-1. 데이터 수집 아키텍처 및 전략</a>","children":[]},{"content":"<a href=\"02-day2.html#/8\">지연 계단 — 처리 단위가 작아질수록 응답이 빨라짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/9\">선택 기준 — 질문 다섯 개로 고름</a>","children":[]},{"content":"<a href=\"02-day2.html#/10\">Push 와 Pull — 누가 먼저 움직이는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/11\">Event Driven Architecture — 변화가 신호가 됨</a>","children":[]},{"content":"<a href=\"02-day2.html#/12\">REST API 수집 — 요청과 응답의 구조</a>","children":[]},{"content":"<a href=\"02-day2.html#/13\">페이지네이션 — offset 과 cursor</a>","children":[]},{"content":"<a href=\"02-day2.html#/14\">🔴 offset 은 수집 도중의 변경에 밀림</a>","children":[]},{"content":"<a href=\"02-day2.html#/15\">호출 제한과 재시도 — 지수 백오프</a>","children":[]},{"content":"<a href=\"02-day2.html#/16\">지수 백오프 그래프 — 3일차 수집기의 대기 시간</a>","children":[]},{"content":"<a href=\"02-day2.html#/17\">수집 솔루션 지도 — 원천 종류별로 도구가 갈림</a>","children":[]},{"content":"<a href=\"02-day2.html#/18\">수집 설계 원칙 — 3일차 구현의 전제</a>","children":[]},{"content":"<a href=\"02-day2.html#/19\">2-2. Kafka 핵심 컴포넌트와 솔루션 소개</a>","children":[]},{"content":"<a href=\"02-day2.html#/20\">Kafka 란 — 택배 물류센터에 비유</a>","children":[]},{"content":"<a href=\"02-day2.html#/21\">Kafka 의 자리 — 저장·연산 앞의 커다란 버퍼</a>","children":[]},{"content":"<a href=\"02-day2.html#/22\">왜 Kafka 인가 — 로그형과 큐형의 차이</a>","children":[]},{"content":"<a href=\"02-day2.html#/23\">구성요소 — Broker, Topic, 복제</a>","children":[]},{"content":"<a href=\"02-day2.html#/24\">복제와 ISR — 브로커 하나를 멈춰 봄</a>","children":[]},{"content":"<a href=\"02-day2.html#/25\">Topic 과 Partition — 병렬성의 단위</a>","children":[]},{"content":"<a href=\"02-day2.html#/26\">Partition 의 두 역할 — Leader 가 받고 Follower 가 복사함</a>","children":[]},{"content":"<a href=\"02-day2.html#/27\">공식 문서 그림 — 파티션은 끝에만 덧붙는 로그</a>","children":[]},{"content":"<a href=\"02-day2.html#/28\">Producer — 키가 파티션을 정함</a>","children":[]},{"content":"<a href=\"02-day2.html#/29\">키와 파티션 실측 — 장비 5종 10건을 보냄</a>","children":[]},{"content":"<a href=\"02-day2.html#/30\">Producer 신뢰성 설정 — acks 와 멱등</a>","children":[]},{"content":"<a href=\"02-day2.html#/31\">🔴 재시도는 중복을 만듦</a>","children":[]},{"content":"<a href=\"02-day2.html#/32\">Consumer 와 Consumer Group — 파티션을 나눠 읽음</a>","children":[]},{"content":"<a href=\"02-day2.html#/33\">그룹이 파티션을 나누는 모습 — 공식 그림과 실측</a>","children":[]},{"content":"<a href=\"02-day2.html#/34\">Offset 과 커밋 — 어디까지 읽었나</a>","children":[]},{"content":"<a href=\"02-day2.html#/35\">전달 보장 세 가지 — 유실과 중복 중 무엇을 감수하나</a>","children":[]},{"content":"<a href=\"02-day2.html#/36\">자동 커밋과 수동 커밋 — 기본값의 함정</a>","children":[]},{"content":"<a href=\"02-day2.html#/37\">🖥️ 시연 D2-2-1 — 생산 명령과 키 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/38\">🖥️ 시연 D2-2-2 — 소비 그룹과 오프셋 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/39\">LAG 읽기 — 멈추면 쌓이고 다시 읽으면 0</a>","children":[]},{"content":"<a href=\"02-day2.html#/40\">AWS 스트리밍 서비스 — Kafka 와 무엇이 같고 다른가</a>","children":[]},{"content":"<a href=\"02-day2.html#/41\">시나리오에서의 역할 — Producer 와 Consumer 분리</a>","children":[]},{"content":"<a href=\"02-day2.html#/42\">2-3. 변경 데이터 캡처(CDC)</a>","children":[]},{"content":"<a href=\"02-day2.html#/43\">2-3. 변경 데이터 캡처(CDC) (2/2)</a>","children":[]},{"content":"<a href=\"02-day2.html#/44\">세 방식 비교 — 쿼리, 로그, 트리거</a>","children":[]},{"content":"<a href=\"02-day2.html#/45\">로그 기반 CDC — 변경 로그를 따라 읽음</a>","children":[]},{"content":"<a href=\"02-day2.html#/46\">Debezium 과 AWS DMS — 스냅샷 뒤에 변경을 잇는 도구</a>","children":[]},{"content":"<a href=\"02-day2.html#/47\">Debezium 아키텍처 — 소스 커넥터에서 싱크 커넥터까지</a>","children":[]},{"content":"<a href=\"02-day2.html#/48\">변경분이 Kafka 이벤트로 흐르는 구조</a>","children":[]},{"content":"<a href=\"02-day2.html#/49\">🖥️ 시연 D2-3-1 — CDC 구성: MySQL 변경을 PostgreSQL 로</a>","children":[]},{"content":"<a href=\"02-day2.html#/50\">🖥️ 시연 D2-3-2 — 커넥터 등록과 첫 스냅샷</a>","children":[]},{"content":"<a href=\"02-day2.html#/51\">🖥️ 시연 D2-3-3 — insert·update·delete 가 그대로 옮겨짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/52\">시나리오 연결 — 쿼리 기반 HWM 과 삭제 표시</a>","children":[]},{"content":"<a href=\"02-day2.html#/53\">2-4. 스키마 진화 및 오류 처리</a>","children":[]},{"content":"<a href=\"02-day2.html#/54\">Schema Registry — 형식을 등록하고 검사함</a>","children":[]},{"content":"<a href=\"02-day2.html#/55\">호환성 정책 — 무엇을 먼저 올리는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/56\">Dead-Letter Queue — 되돌릴 수 없는 메시지를 빼냄</a>","children":[]},{"content":"<a href=\"02-day2.html#/57\">오류 네 갈래 — 갈림길마다 가는 길이 다름</a>","children":[]},{"content":"<a href=\"02-day2.html#/58\">DLQ 레코드 설계 — 원문은 그대로, 사유는 헤더로</a>","children":[]},{"content":"<a href=\"02-day2.html#/59\">지연 도착 데이터 — 늦게 온 편지 처리</a>","children":[]},{"content":"<a href=\"02-day2.html#/60\">2-5. 오케스트레이션과 Airflow</a>","children":[]},{"content":"<a href=\"02-day2.html#/61\">2-5. 오케스트레이션과 Airflow (2/2)</a>","children":[]},{"content":"<a href=\"02-day2.html#/62\">오케스트레이션 도구 — cron 에서 Airflow 까지</a>","children":[]},{"content":"<a href=\"02-day2.html#/63\">Airflow 의 역할 분담 — 프로세스마다 하나씩 맡음</a>","children":[]},{"content":"<a href=\"02-day2.html#/64\">공식 문서 그림 — Airflow 3 기본 구성</a>","children":[]},{"content":"<a href=\"02-day2.html#/65\">DAG, Operator, Task — 작업 흐름을 코드로 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/66\">웹 화면의 Graph — DAG 가 태스크 셋으로 그려짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/67\">태스크 한 번의 생애 — 상태가 차례로 이어짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/68\">작성 예 — DAG 골격 한눈에 보기</a>","children":[]},{"content":"<a href=\"02-day2.html#/69\">스케줄, catchup, backfill — 시간 구간 단위로 돎</a>","children":[]},{"content":"<a href=\"02-day2.html#/70\">웹 화면의 Backfill — 구간과 재처리 범위를 고름</a>","children":[]},{"content":"<a href=\"02-day2.html#/71\">재시도, 백오프, 타임아웃 — 실패를 다루는 설정</a>","children":[]},{"content":"<a href=\"02-day2.html#/72\">재시도 화면 — 두 번 실패하고 세 번째에 성공함</a>","children":[]},{"content":"<a href=\"02-day2.html#/73\">멱등성 — 재실행해도 결과가 같음</a>","children":[]},{"content":"<a href=\"02-day2.html#/74\">실행 간 상태 — HWM 을 어디에 둘까</a>","children":[]},{"content":"<a href=\"02-day2.html#/75\">🖥️ 시연 D2-5-1 — DAG 실행과 재시도 명령</a>","children":[]},{"content":"<a href=\"02-day2.html#/76\">웹 화면의 DAG 목록 — 일정과 마지막 실행 결과</a>","children":[]},{"content":"<a href=\"02-day2.html#/77\">🖥️ 시연 D2-5-2 — 로그와 실패 지점 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/78\">실패 화면 — 어디서, 몇 번, 왜 실패했나</a>","children":[]},{"content":"<a href=\"02-day2.html#/79\">2-6. DataOps 및 모니터링</a>","children":[]},{"content":"<a href=\"02-day2.html#/80\">운영의 한 바퀴 — 검사에서 대응까지 이어짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/81\">DataOps — 자동화, 테스트, 관측을 파이프라인에 붙임</a>","children":[]},{"content":"<a href=\"02-day2.html#/82\">데이터 품질 검증 — 규칙을 코드로 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/83\">관측성 네 축 — 계기판에 올릴 것</a>","children":[]},{"content":"<a href=\"02-day2.html#/84\">AWS 모니터링 서비스 — 지표, 이력, 알림</a>","children":[]},{"content":"<a href=\"02-day2.html#/85\">접근 제어 — IAM 과 Lake Formation</a>","children":[]},{"content":"<a href=\"02-day2.html#/86\">사고 대응 — 범위를 재고, 위치를 찾고, 다시 돌림</a>","children":[]},{"content":"<a href=\"02-day2.html#/87\">2-7. AI 코딩의 진화와 DE 의 Agent Engineering</a>","children":[]},{"content":"<a href=\"02-day2.html#/88\">AI 용어 ① — 설계 대상이 넓어진 여섯 단계</a>","children":[]},{"content":"<a href=\"02-day2.html#/89\">AI 용어 ② — 실습에서 자주 쓰는 말</a>","children":[]},{"content":"<a href=\"02-day2.html#/90\">4단계 진화 — 누가 판단하는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/91\">이 과정의 자리 — 반입 코드는 Vibe 로 두지 않음</a>","children":[]},{"content":"<a href=\"02-day2.html#/92\">웹 대화와 에이전트 — 답을 옮겨 붙이느냐, 폴더에서 직접 고치느냐</a>","children":[]},{"content":"<a href=\"02-day2.html#/93\">Agent 의 세 구성요소 — 규칙, 도구, 검증 루프</a>","children":[]},{"content":"<a href=\"02-day2.html#/94\">규칙 파일 — 짧고 확인 가능하게 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/95\">도구와 권한 — 에이전트가 할 수 있는 범위</a>","children":[]},{"content":"<a href=\"02-day2.html#/96\">하네스 네 층 — 도구 위에 규칙·맥락·자동화를 얹음</a>","children":[]},{"content":"<a href=\"02-day2.html#/97\">🖥️ 시연 D2-7-1 — 규칙 파일을 읽히고 권한 모드를 바꿔 봄</a>","children":[]},{"content":"<a href=\"02-day2.html#/98\">한 턴 안에서 일어나는 일 — 의도 → 계획 → 도구 → 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/99\">검증 루프 — 실행하고, 판독하고, 고침</a>","children":[]},{"content":"<a href=\"02-day2.html#/100\">왜 DE 에 필요한가 — air-gap 반입 전 검증</a>","children":[]},{"content":"<a href=\"02-day2.html#/101\">반입 전 검증 도구 — 역할을 나눠 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/102\">점검 관점 다섯 가지 — 에이전트에게 확인시킬 것</a>","children":[]},{"content":"<a href=\"02-day2.html#/103\">에이전트에 줄 지시문 — 예시</a>","children":[]},{"content":"<a href=\"02-day2.html#/104\">🙋 실습 P2-7-1 — 반입 전 초기 스크립트 검증</a>","children":[]},{"content":"<a href=\"02-day2.html#/105\">커스텀 스크립트 요건 — 고객 환경에 맞춘 조건</a>","children":[]},{"content":"<a href=\"02-day2.html#/106\">🙋 실습 P2-7-2 — 검증 결과를 반영한 커스텀 스크립트 생성</a>","children":[]},{"content":"<a href=\"02-day2.html#/107\">✅ 검증 P2-7 — 반입 전 스크립트가 통과하는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/108\">🎬 3~4일차 예고 — 실행 중 에러를 에이전트에 넘기는 법</a>","children":[]},{"content":"<a href=\"02-day2.html#/109\">2-8. 닫는 절 — 2일차 정리</a>","children":[]},{"content":"<a href=\"02-day2.html#/110\">2일차에 정리한 것 — 다섯 가지 원칙</a>","children":[]},{"content":"<a href=\"02-day2.html#/111\">🎬 3일차 예고 — 시나리오 ① 초기 이관</a>","children":[]}]},{"content":"<a href=\"03-day3.html\">3일차 — 시나리오 ① 초기 이관</a>","children":[{"content":"<a href=\"03-day3.html#/1\">3일차 — 시나리오 ① 초기 이관</a>","children":[]},{"content":"<a href=\"03-day3.html#/3\">초기 이관 — 건수가 두 배가 되는 고장</a>","children":[]},{"content":"<a href=\"03-day3.html#/4\">3-0. 여는 절 — 시나리오 ① 브리핑</a>","children":[]},{"content":"<a href=\"03-day3.html#/5\">3-0. 여는 절 — 시나리오 ① 브리핑 (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/6\">🔗 2일차에서 이어받음 — REST → Kafka → Iceberg 한 줄 구조</a>","children":[]},{"content":"<a href=\"03-day3.html#/7\">시나리오 그림 — 3일차 초기 이관의 다섯 단계</a>","children":[]},{"content":"<a href=\"03-day3.html#/8\">REST API 명세 리뷰 — 명세만 주어지고 서버 내부는 비공개</a>","children":[]},{"content":"<a href=\"03-day3.html#/9\">🖥️ 시연 D3-0-1 — 완성본 실행 결과와 요약 출력 형식</a>","children":[]},{"content":"<a href=\"03-day3.html#/10\">미완성 스크립트 구조 — 파일 표와 TODO 위치</a>","children":[]},{"content":"<a href=\"03-day3.html#/11\">순서와 체크포인트 — 6단계, CP3-1~5</a>","children":[]},{"content":"<a href=\"03-day3.html#/12\">체크포인트 — 앞 단계가 맞아야 다음으로 감</a>","children":[]},{"content":"<a href=\"03-day3.html#/13\">에이전트에게 줄 것 — 규칙·도구·검증 루프</a>","children":[]},{"content":"<a href=\"03-day3.html#/14\">TODO 마다 대화를 비움 — /clear 를 쓰는 이유</a>","children":[]},{"content":"<a href=\"03-day3.html#/15\">에이전트가 어기기 쉬운 제약</a>","children":[]},{"content":"<a href=\"03-day3.html#/16\">Claude 디버깅 프로토콜 — 깨졌을 때 줄 것</a>","children":[]},{"content":"<a href=\"03-day3.html#/17\">에러 일지 — 3~4일차 동안 남기는 산출물</a>","children":[]},{"content":"<a href=\"03-day3.html#/18\">git 이 필요한 이유 — 파일 이름 대신 저장 지점이 남음</a>","children":[]},{"content":"<a href=\"03-day3.html#/19\">git 저장 지점 — 고치기 전 상태를 남겨 언제든 되돌림</a>","children":[]},{"content":"<a href=\"03-day3.html#/20\">🖥️ 시연 D3-0-2 — 저장 지점 → 고장 → 원복</a>","children":[]},{"content":"<a href=\"03-day3.html#/21\">3-1. 수집과 발행 — producer</a>","children":[]},{"content":"<a href=\"03-day3.html#/22\">3-1. 수집과 발행 — producer (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/23\">공식 문서 그림 — Kafka 를 가운데 두고 보내는 쪽과 읽는 쪽이 갈림</a>","children":[]},{"content":"<a href=\"03-day3.html#/24\">offset 과 cursor — 수집 중에 데이터가 바뀌면 갈림</a>","children":[]},{"content":"<a href=\"03-day3.html#/25\">재시도 — 기다릴 것과 포기할 것을 나눔</a>","children":[]},{"content":"<a href=\"03-day3.html#/26\">발행 — 키는 장비 번호, 전달 확인까지 기다림</a>","children":[]},{"content":"<a href=\"03-day3.html#/27\">필수 필드가 없는 레코드 — 발행하지 않고 DLQ 로 보냄</a>","children":[]},{"content":"<a href=\"03-day3.html#/28\">발행 경로 — 필수 필드가 갈림길</a>","children":[]},{"content":"<a href=\"03-day3.html#/29\">🔴 장애가 켜진 뒤 실패를 성공으로 끝내면 안 됨</a>","children":[]},{"content":"<a href=\"03-day3.html#/30\">🧰 Traceback 끝이 RuntimeError — REST 재시도 상한을 넘김</a>","children":[]},{"content":"<a href=\"03-day3.html#/31\">🧰 전달 실패: 줄이 이어지고 요약 failed > 0 — 브로커가 받지 못함</a>","children":[]},{"content":"<a href=\"03-day3.html#/32\">🙋 실습 P3-1-1 — producer 전량 수집·발행 완성</a>","children":[]},{"content":"<a href=\"03-day3.html#/33\">✅ 검증 P3-1 — 전량 발행 건수 대조 (CP3-1)</a>","children":[]},{"content":"<a href=\"03-day3.html#/34\">🙋 실습 P3-1-2 — 고장 내기: 닿지 않는 소스 주소</a>","children":[]},{"content":"<a href=\"03-day3.html#/35\">3-2. 소비와 적재 — consumer · 업로드 · INSERT</a>","children":[]},{"content":"<a href=\"03-day3.html#/36\">배치 소비 — 시작 시점의 끝 오프셋까지만 읽고 종료</a>","children":[]},{"content":"<a href=\"03-day3.html#/37\">poison pill — 깨진 메시지는 DLQ 로 넘기고 계속 읽음</a>","children":[]},{"content":"<a href=\"03-day3.html#/38\">🔴 커밋이 파일 쓰기보다 먼저 가면 행이 사라짐</a>","children":[]},{"content":"<a href=\"03-day3.html#/39\">올바른 순서 — 오프셋 커밋은 맨 마지막</a>","children":[]},{"content":"<a href=\"03-day3.html#/40\">같은 구간은 같은 파일 이름 — 재실행 안전의 바탕</a>","children":[]},{"content":"<a href=\"03-day3.html#/41\">스테이징 뷰 — id 별로 가장 늦게 도착한 한 건만 남김</a>","children":[]},{"content":"<a href=\"03-day3.html#/42\">초기 적재 — 비우고 채우는 두 문장</a>","children":[]},{"content":"<a href=\"03-day3.html#/43\">🧰 파티션 할당 실패 로 끝남 — 구독한 토픽이 없음</a>","children":[]},{"content":"<a href=\"03-day3.html#/44\">🧰 다시 돌리니 messages 0, file null — 이미 커밋한 구간이라 정상</a>","children":[]},{"content":"<a href=\"03-day3.html#/45\">🙋 실습 P3-2-1 — consumer 소비와 파일 쓰기 완성</a>","children":[]},{"content":"<a href=\"03-day3.html#/46\">🙋 실습 P3-2-2 — 업로드와 초기 적재 실행</a>","children":[]},{"content":"<a href=\"03-day3.html#/47\">🙋 실습 P3-2-3 — 고장 내기: 커밋 전에 끊긴 소비</a>","children":[]},{"content":"<a href=\"03-day3.html#/48\">✅ 검증 P3-2 — 소비 건수와 적재 건수 대조 (CP3-2·CP3-3)</a>","children":[]},{"content":"<a href=\"03-day3.html#/49\">3-3. 정합성 검증</a>","children":[]},{"content":"<a href=\"03-day3.html#/50\">3-3. 정합성 검증 (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/51\">기대값은 고정하지 않고 소스에서 구함</a>","children":[]},{"content":"<a href=\"03-day3.html#/52\">🔴 시각을 ms 로 자르는 방식이 다르면 최신 시각이 어긋남</a>","children":[]},{"content":"<a href=\"03-day3.html#/53\">같은 원본, 다른 ms — 자름과 반올림</a>","children":[]},{"content":"<a href=\"03-day3.html#/54\">오진 사례 — 비교 로직을 의심했으나 비교값이 이미 달랐음</a>","children":[]},{"content":"<a href=\"03-day3.html#/55\">토픽 오프셋 — 소비 건수와 발행 건수를 잇는 고리</a>","children":[]},{"content":"<a href=\"03-day3.html#/56\">불일치할 때 보는 순서 — 위에서부터 봄</a>","children":[]},{"content":"<a href=\"03-day3.html#/57\">🙋 실습 P3-3-1 — 대조 쿼리 작성과 검증 자동화</a>","children":[]},{"content":"<a href=\"03-day3.html#/58\">✅ 검증 P3-3 — 네 숫자가 소스와 같은가 (CP3-4)</a>","children":[]},{"content":"<a href=\"03-day3.html#/59\">🧰 count(*) 가 소스의 두 배 — 비우지 않고 다시 적재함</a>","children":[]},{"content":"<a href=\"03-day3.html#/60\">🙋 실습 P3-3-2 — 고장 내기: 비우지 않은 재적재</a>","children":[]},{"content":"<a href=\"03-day3.html#/61\">3-4. ELT 변환</a>","children":[]},{"content":"<a href=\"03-day3.html#/62\">3-4. ELT 변환 (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/63\">결측 -1 과 이상치 — 지우지 않고 NULL 로 바꿔 평균에서 뺌</a>","children":[]},{"content":"<a href=\"03-day3.html#/64\">🔴 결측을 0 으로 채우면 평균이 낮아짐</a>","children":[]},{"content":"<a href=\"03-day3.html#/65\">원본에서 갈라지는 두 산출물 — 굳힌 테이블과 계산하는 뷰</a>","children":[]},{"content":"<a href=\"03-day3.html#/66\">🙋 실습 P3-4-1 — 일별 통계 CTAS 와 최신 위치 뷰 만들기</a>","children":[]},{"content":"<a href=\"03-day3.html#/67\">✅ 검증 P3-4 — 일별 통계 건수 합이 적재 건수와 같은가 (CP3-5)</a>","children":[]},{"content":"<a href=\"03-day3.html#/68\">🧰 CTAS 재실행이 «이미 있음» 오류 — 같은 이름 테이블이 남음</a>","children":[]},{"content":"<a href=\"03-day3.html#/69\">🙋 실습 P3-4-2 — 고장 내기: 결측을 0 으로</a>","children":[]},{"content":"<a href=\"03-day3.html#/70\">3-5. 닫는 절 — 3일차 정리</a>","children":[]},{"content":"<a href=\"03-day3.html#/71\">3일차 산출물 — 4일차에 이어받는 것</a>","children":[]},{"content":"<a href=\"03-day3.html#/72\">🎬 4일차 예고 — 변경분만 옮기는 증분 이관</a>","children":[]}]},{"content":"<a href=\"04-day4.html\">4일차 — 시나리오 ② 증분 이관과 운영 자동화</a>","children":[{"content":"<a href=\"04-day4.html#/1\">4일차 — 시나리오 ② 증분 이관과 운영 자동화</a>","children":[]},{"content":"<a href=\"04-day4.html#/3\">증분 이관 — HWM 전진과 변경분 MERGE</a>","children":[]},{"content":"<a href=\"04-day4.html#/4\">4-0. 여는 절 — 시나리오 ② 브리핑</a>","children":[]},{"content":"<a href=\"04-day4.html#/5\">🔗 3일차에서 이어받는 것 — 완성본과 미완성 3곳</a>","children":[]},{"content":"<a href=\"04-day4.html#/6\">시나리오 그림 — 4일차 증분 이관의 네 단계</a>","children":[]},{"content":"<a href=\"04-day4.html#/7\">풀어야 할 문제 — 소스 변경을 적재에 맞추는 일곱 가지</a>","children":[]},{"content":"<a href=\"04-day4.html#/8\">일곱 가지 문제 한눈에 — 모두 «적재를 소스에 맞춤» 으로 모임</a>","children":[]},{"content":"<a href=\"04-day4.html#/9\">체크포인트 CP4-1~6 — 기대값은 소스에서 구함</a>","children":[]},{"content":"<a href=\"04-day4.html#/10\">✅ 검증 P4-0 — 출발 상태 확인 (3일차 CP3-1~5 통과 상태)</a>","children":[]},{"content":"<a href=\"04-day4.html#/11\">디버깅 지시문과 에러 일지 — 3일차 양식 그대로</a>","children":[]},{"content":"<a href=\"04-day4.html#/12\">4-1. HWM 저장과 증분 수집</a>","children":[]},{"content":"<a href=\"04-day4.html#/13\">HWM 은 시각 하나가 아니라 (시각, id) 한 쌍</a>","children":[]},{"content":"<a href=\"04-day4.html#/14\">변경 피드 — has_more 가 false 될 때까지 이어 읽음</a>","children":[]},{"content":"<a href=\"04-day4.html#/15\">겹침 구간 — 넓히면 재읽기는 늘고 놓침은 줄어듦</a>","children":[]},{"content":"<a href=\"04-day4.html#/16\">증분 한 바퀴 — 발행이 모두 ack 된 뒤에만 HWM 을 저장함</a>","children":[]},{"content":"<a href=\"04-day4.html#/17\">🔴 직접 쓰기는 중단되면 파일이 깨짐 — 임시 파일로 바꿔 씀</a>","children":[]},{"content":"<a href=\"04-day4.html#/18\">🧰 producer 가 바로 끝나고 종료 코드 2 — HWM 상태 파일이 없음</a>","children":[]},{"content":"<a href=\"04-day4.html#/19\">🧰 hwm 이 «갱신하지 않음(전달 실패)» — 일부 발행이 ack 안 됨</a>","children":[]},{"content":"<a href=\"04-day4.html#/20\">🙋 실습 P4-1-1 — HWM 읽기·저장을 깨지지 않게 채움</a>","children":[]},{"content":"<a href=\"04-day4.html#/21\">🙋 실습 P4-1-2 — 증분 발행 완성과 HWM 전진 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/22\">🙋 실습 P4-1-3 — 고장 내기: HWM 경로를 틀려 설정 오류 읽기</a>","children":[]},{"content":"<a href=\"04-day4.html#/23\">✅ 검증 P4-1 — HWM 무결성과 증분 발행 (CP4-1·CP4-2)</a>","children":[]},{"content":"<a href=\"04-day4.html#/24\">4-2. MERGE 반영 · 멱등 · 지연 도착</a>","children":[]},{"content":"<a href=\"04-day4.html#/25\">MERGE 분기 지도 — 키가 맞으면 삭제·갱신, 아니면 삽입</a>","children":[]},{"content":"<a href=\"04-day4.html#/26\">MERGE 골격 — 분기 순서와 조건 자리만 보임</a>","children":[]},{"content":"<a href=\"04-day4.html#/27\">🔴 지연 도착 변경은 시각이 더 작음 — 대소 비교로 쓰면 놓침</a>","children":[]},{"content":"<a href=\"04-day4.html#/28\">멱등 세 단계 — 여러 번 와도 한 번 쓴 결과로 모임</a>","children":[]},{"content":"<a href=\"04-day4.html#/29\">오류 응답 — 다시 할 것과 고칠 것을 가름</a>","children":[]},{"content":"<a href=\"04-day4.html#/30\">DLQ — 깨진 메시지를 옆으로 빼고 계속 감</a>","children":[]},{"content":"<a href=\"04-day4.html#/31\">🧰 지연 변경한 id 만 소스와 값이 다름 — 갱신 조건이 크기 비교(&gt;)</a>","children":[]},{"content":"<a href=\"04-day4.html#/32\">🧰 삭제 표시 id 가 적재 테이블에 남음 — 삭제 분기가 갱신 분기보다 뒤</a>","children":[]},{"content":"<a href=\"04-day4.html#/33\">오진 사례 — 고쳤는데 같은 불일치면 입력부터 봄</a>","children":[]},{"content":"<a href=\"04-day4.html#/34\">🙋 실습 P4-2-1 — MERGE 분기 3개를 채움</a>","children":[]},{"content":"<a href=\"04-day4.html#/35\">🙋 실습 P4-2-2 — 재실행 비교와 지연 도착 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/36\">🙋 실습 P4-2-3 — 고장 내기: 분기 순서를 바꿔 삭제 잔존 보기</a>","children":[]},{"content":"<a href=\"04-day4.html#/37\">✅ 검증 P4-2 — 적재 일치·멱등·지연 도착 (CP4-3~5)</a>","children":[]},{"content":"<a href=\"04-day4.html#/38\">4-3. Airflow 로 파이프라인 자동화</a>","children":[]},{"content":"<a href=\"04-day4.html#/39\">초기·증분 DAG 두 개 — 작업 순서는 같고 스케줄이 다름</a>","children":[]},{"content":"<a href=\"04-day4.html#/40\">DAG 한 줄 — 잠금에서 게이트까지 다섯 Task</a>","children":[]},{"content":"<a href=\"04-day4.html#/41\">Consumer 를 배치 Task 로 — 끝 오프셋까지만 읽음</a>","children":[]},{"content":"<a href=\"04-day4.html#/42\">오프셋 읽기 — consumer 마다 자기 위치를 가짐</a>","children":[]},{"content":"<a href=\"04-day4.html#/43\">재시도는 일시 오류에만 — 영구 오류는 바로 실패</a>","children":[]},{"content":"<a href=\"04-day4.html#/44\">🔴 실행 간 HWM 을 로컬 파일에 둠 — 같은 서버에서만 유효함</a>","children":[]},{"content":"<a href=\"04-day4.html#/45\">잠금 — 초기 이관과 증분이 HWM 을 같이 쓰지 않게 함</a>","children":[]},{"content":"<a href=\"04-day4.html#/46\">품질 게이트 — 중복 id·삭제 잔존이 있으면 실패</a>","children":[]},{"content":"<a href=\"04-day4.html#/47\">🧰 증분 DAG 가 skipped 로 끝남 — 다른 실행이 잠금을 쥐고 있음</a>","children":[]},{"content":"<a href=\"04-day4.html#/48\">🧰 Task 가 재시도 없이 바로 실패 — 하위 프로세스 종료 코드 2</a>","children":[]},{"content":"<a href=\"04-day4.html#/49\">오진 사례 — 경보에 원인이 비어 콜백 코드를 의심</a>","children":[]},{"content":"<a href=\"04-day4.html#/50\">🙋 실습 P4-3-1 — dag-tasks 를 채워 DAG 두 개를 완성</a>","children":[]},{"content":"<a href=\"04-day4.html#/51\">🙋 실습 P4-3-2 — 고장 내기: 브로커 주소를 틀려 HWM 불변 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/52\">🙋 실습 P4-3-3 — 초기 실행 중 증분이 건너뛰어지는지 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/53\">✅ 검증 P4-3 — 자동화 결과 (CP4-6)</a>","children":[]},{"content":"<a href=\"04-day4.html#/54\">4-4. 통합 점검과 과정 마무리</a>","children":[]},{"content":"<a href=\"04-day4.html#/55\">🙋 실습 P4-4-1 — 초기·증분 End-to-End 점검</a>","children":[]},{"content":"<a href=\"04-day4.html#/56\">DataOps 적용 — 품질 검증·알림·사고 순서</a>","children":[]},{"content":"<a href=\"04-day4.html#/57\">4일차 사고 대응표 — 증상·원인·해결·예방</a>","children":[]},{"content":"<a href=\"04-day4.html#/58\">🖥️ 시연 D4-4-1 — 에러 일지 사례 1건 재현: 발행 실패에서 복구까지</a>","children":[]},{"content":"<a href=\"04-day4.html#/59\">✅ 검증 P4-4 — 4일 파이프라인 전체 대조 (CP4-1~6)</a>","children":[]},{"content":"<a href=\"04-day4.html#/60\">에러 일지 공유 — 한 건을 다섯 칸으로</a>","children":[]},{"content":"<a href=\"04-day4.html#/61\">Claude 활용 회고 — 맡긴 것과 맡기지 않은 것</a>","children":[]},{"content":"<a href=\"04-day4.html#/62\">4일 정리 — 개념에서 자동화까지</a>","children":[]},{"content":"<a href=\"04-day4.html#/63\">과정 뒤에 볼 자료 — 수준별로 고름</a>","children":[]},{"content":"<a href=\"04-day4.html#/64\">마무리와 Q&A</a>","children":[]}]},{"content":"<a href=\"05-appendix.html\">부록 — 처음 듣는 용어와 개념</a>","children":[{"content":"<a href=\"05-appendix.html#/1\">부록 — 처음 듣는 용어와 개념</a>","children":[]},{"content":"<a href=\"05-appendix.html#/3\">부록 사용법 — 어느 장을 펴면 되나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/4\">A-1. 데이터 형태와 형식</a>","children":[]},{"content":"<a href=\"05-appendix.html#/5\">A-2. SQL 과 데이터베이스</a>","children":[]},{"content":"<a href=\"05-appendix.html#/6\">A-3. 값·시각·분석</a>","children":[]},{"content":"<a href=\"05-appendix.html#/7\">A-4. 데이터 파일 형식 — 한눈에 비교</a>","children":[]},{"content":"<a href=\"05-appendix.html#/8\">A-5. 데이터 크기 단위 — 1000배씩 오르는 계단</a>","children":[]},{"content":"<a href=\"05-appendix.html#/9\">B-1. 분산 처리 기초 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/10\">B-1. 분산 처리 기초 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/11\">B-2. 하둡 생태계와 저장 구조</a>","children":[]},{"content":"<a href=\"05-appendix.html#/12\">B-3. NoSQL — 왜 나왔고 무엇이 다른가</a>","children":[]},{"content":"<a href=\"05-appendix.html#/13\">B-4. CAP 이론 — 셋 중 둘만 고름</a>","children":[]},{"content":"<a href=\"05-appendix.html#/14\">B-5. HDFS — 설계 목표와 두 데몬</a>","children":[]},{"content":"<a href=\"05-appendix.html#/15\">B-6. MapReduce — 단어 세기를 따라가 봄</a>","children":[]},{"content":"<a href=\"05-appendix.html#/16\">B-7. 하둡 생태계 — 도구 한 줄 정리</a>","children":[]},{"content":"<a href=\"05-appendix.html#/17\">B-8. Hive — SQL 을 MapReduce 로 바꿈</a>","children":[]},{"content":"<a href=\"05-appendix.html#/18\">B-9. 하둡이 맞지 않는 분야</a>","children":[]},{"content":"<a href=\"05-appendix.html#/19\">C-1. 클라우드 기초 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/20\">C-1. 클라우드 기초 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/21\">C-2. AWS 저장·조회 서비스 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/22\">C-2. AWS 저장·조회 서비스 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/23\">C-3. AWS 보안·네트워크·감시</a>","children":[]},{"content":"<a href=\"05-appendix.html#/24\">C-4. AWS 데이터 이동 — 사내 자료와 실시간 흐름을 올리는 서비스</a>","children":[]},{"content":"<a href=\"05-appendix.html#/25\">C-5. AWS 저장소 — 디스크·파일·객체·보관</a>","children":[]},{"content":"<a href=\"05-appendix.html#/26\">C-6. AWS 분석·서빙 서비스 — EMR·DynamoDB·Redshift·QuickSight</a>","children":[]},{"content":"<a href=\"05-appendix.html#/27\">D-1. Kafka 기본 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/28\">D-1. Kafka 기본 — 네 가지 구성 요소</a>","children":[]},{"content":"<a href=\"05-appendix.html#/29\">D-1. Kafka 기본 — 여섯 가지 특징</a>","children":[]},{"content":"<a href=\"05-appendix.html#/30\">D-1. Kafka 기본 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/31\">D-2. 전달 보장 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/32\">D-2. 전달 보장과 실패 처리 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/33\">D-3. CDC 와 AWS 관리형 스트림</a>","children":[]},{"content":"<a href=\"05-appendix.html#/34\">D-4. Producer 설정 — 묶어 보내고 압축해 처리량을 높임</a>","children":[]},{"content":"<a href=\"05-appendix.html#/35\">D-5. 스트림 처리 엔진 — Kafka 위에서 변환·집계하는 세 갈래</a>","children":[]},{"content":"<a href=\"05-appendix.html#/36\">D-5. 스트림 처리 개념 — 윈도우·이벤트 시간·워터마크</a>","children":[]},{"content":"<a href=\"05-appendix.html#/37\">D-6. 수집 도구 — Flume 과 Kafka Connect</a>","children":[]},{"content":"<a href=\"05-appendix.html#/38\">E-1. Iceberg 테이블 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/39\">E-1. Iceberg 테이블 — 여섯 가지 특징</a>","children":[]},{"content":"<a href=\"05-appendix.html#/40\">E-1. Iceberg 테이블 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/41\">E-2. 표 갱신과 관리</a>","children":[]},{"content":"<a href=\"05-appendix.html#/42\">E-3. 저장 방식 비교 — 웨어하우스와 데이터 레이크, 그리고 데이터 마트</a>","children":[]},{"content":"<a href=\"05-appendix.html#/43\">F-1. 이관과 변환</a>","children":[]},{"content":"<a href=\"05-appendix.html#/44\">F-2. 실패에 견디기</a>","children":[]},{"content":"<a href=\"05-appendix.html#/45\">F-3. 오케스트레이션과 Airflow — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/46\">F-3. 오케스트레이션과 Airflow — 여섯 가지 특징</a>","children":[]},{"content":"<a href=\"05-appendix.html#/47\">F-3. 오케스트레이션과 Airflow — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/48\">F-3. Airflow — DAG 작성과 운영 요령</a>","children":[]},{"content":"<a href=\"05-appendix.html#/49\">F-4. 운영과 관측</a>","children":[]},{"content":"<a href=\"05-appendix.html#/50\">F-5. Oozie — 하둡 시절의 워크플로 엔진</a>","children":[]},{"content":"<a href=\"05-appendix.html#/51\">F-6. 데이터 품질 — 네 지표와 검증 기법</a>","children":[]},{"content":"<a href=\"05-appendix.html#/52\">F-7. 시스템 모니터링 — Prometheus 와 Grafana</a>","children":[]},{"content":"<a href=\"05-appendix.html#/53\">G-1. 개발 도구</a>","children":[]},{"content":"<a href=\"05-appendix.html#/54\">G-1. 개발 도구 — VS Code 와 Remote-SSH</a>","children":[]},{"content":"<a href=\"05-appendix.html#/55\">G-1. 개발 도구 — ego (lite) 설치 ① 내려받기·실행</a>","children":[]},{"content":"<a href=\"05-appendix.html#/56\">G-1. 개발 도구 — ego (lite) 설치 ② 설치·시작</a>","children":[]},{"content":"<a href=\"05-appendix.html#/57\">G-1. 개발 도구 — ego (lite) 설치 ③ 첫 실행 설정</a>","children":[]},{"content":"<a href=\"05-appendix.html#/58\">G-1. 개발 도구 — ego (lite) 설치 ④ 설치 확인</a>","children":[]},{"content":"<a href=\"05-appendix.html#/59\">G-1. 개발 도구 — Markdown 핵심 문법</a>","children":[]},{"content":"<a href=\"05-appendix.html#/60\">G-1. 개발 도구 — Git 의 흐름</a>","children":[]},{"content":"<a href=\"05-appendix.html#/61\">G-1. 개발 도구 — Git 명령과 브랜치</a>","children":[]},{"content":"<a href=\"05-appendix.html#/62\">G-1. 개발 도구 — Docker, 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/63\">G-1. 개발 도구 — Docker 명령</a>","children":[]},{"content":"<a href=\"05-appendix.html#/64\">G-1. 개발 도구 — 리눅스 명령과 경로</a>","children":[]},{"content":"<a href=\"05-appendix.html#/65\">G-1. 개발 도구 — SSH 키(공개키·개인키)</a>","children":[]},{"content":"<a href=\"05-appendix.html#/66\">G-1. 개발 도구 — Python 자료형과 JSON</a>","children":[]},{"content":"<a href=\"05-appendix.html#/67\">G-2. AI 에이전트 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/68\">G-2. AI 에이전트 — LLM 이 하는 일</a>","children":[]},{"content":"<a href=\"05-appendix.html#/69\">G-2. AI 에이전트 — LLM 이 틀리는 세 가지 방식</a>","children":[]},{"content":"<a href=\"05-appendix.html#/70\">G-2. AI 에이전트 — 도구의 진화 (채팅 → IDE → CLI)</a>","children":[]},{"content":"<a href=\"05-appendix.html#/71\">G-2. AI 에이전트 — 바이브 코딩과 그 한계</a>","children":[]},{"content":"<a href=\"05-appendix.html#/72\">G-2. AI 에이전트 — 프롬프트 여섯 요소</a>","children":[]},{"content":"<a href=\"05-appendix.html#/73\">G-2. AI 에이전트 — 프롬프트 패턴, 상황에 맞게 고름</a>","children":[]},{"content":"<a href=\"05-appendix.html#/74\">G-2. AI 에이전트 — 하네스 구성, 어디에 무엇을 두나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/75\">G-2. AI 에이전트 — 검증 루프, 한 턴과 반복</a>","children":[]},{"content":"<a href=\"05-appendix.html#/76\">G-2. AI 에이전트 — 안전하게 맡기는 법, 되돌릴 길 먼저</a>","children":[]},{"content":"<a href=\"05-appendix.html#/77\">G-2. AI 에이전트 — DE 업무에서 에이전트를 쓰는 곳</a>","children":[]},{"content":"<a href=\"05-appendix.html#/78\">G-2. AI 에이전트 — 용어</a>","children":[]}]}]};
+  function init() {
+    if (!window.markmap) { return setTimeout(init, 50); }
+    const svg = document.querySelector('.toc-mindmap-svg');
+    // agenda_card_mode: markmap svg 없음 → 가드 즉시 해제 (2초 fallback 대기로 인한 blank 방지)
+    if (!svg) { requestAnimationFrame(m2ReleaseCrossGuard); return; }
+    /* Issue414: markmap 의 maxInitialScale 기본값은 **2** 라, 컨테이너가 커져도
+    스케일이 2 에서 멈춘다. 덱은 1920 폭으로 설계되는데 브라우저 창(1280 내외)에서
+    맞춰 보면 그럴듯해 보이고, PDF·대형 화면(1920×1440)에서는 **같은 크기 그대로**
+    남아 박스의 43% 만 채운다(실측 2026-09-21: 박스 1872 / 콘텐츠 798).
+    즉 **렌더 결과가 뷰포트 크기에 의존**하는 것이 결함의 본체다.
+    상한을 올려 fitRatio 가 판정하게 하면 어느 크기에서나 같은 비율로 찬다.
+    ⚠️ 무한대로 열지 않는다 — 항목이 1~2개뿐인 덱에서 글자가 터무니없이 커진다.
+       6 은 1920 폭에서 6항목이 요구하는 4.5 에 여유를 둔 값이다. */
+    const opts = window.markmap.deriveOptions({ initialExpandLevel: 2, maxInitialScale: 6 });
+    window.mm = window.markmap.Markmap.create(svg, opts, tocData);
+    /* Issue414 후속: 컨테이너가 나중에 커지면 **다시 fit** 한다.
+       decktape 는 page.goto() 를 먼저 하고 page.setViewport() 를 나중에 한다
+       (decktape.js 292행 → 360행). 그래서 markmap 은 기본 800x600 에서 fit 하고
+       그 뒤 뷰포트가 1920x1440 으로 커져도 그대로 굳어 박스의 일부만 채운다.
+       덱 TOC 슬라이드는 autoFit + refitMarkmap 재시도가 이 자리를 덮고 있었으나
+       agenda 페이지에는 없었다 — 그래서 agenda 만 작게 나왔다.
+       ⚠️ resize 이벤트에 기대지 않는다. 뷰포트 변경이 이벤트로 오지 않는 경로가
+          있어(CDP Emulation) 박스 자체를 관찰하는 편이 확실하다. */
+    var _box = svg.parentNode;
+    if (_box && window.ResizeObserver) {
+      var _t;
+      new ResizeObserver(function(){
+        clearTimeout(_t);
+        _t = setTimeout(function(){ try { window.mm.fit(); } catch (e) {} }, 60);
+      }).observe(_box);
+    }
+    // Issue110: cross-page 가드 해제 (markmap 렌더 후 다음 frame)
+    requestAnimationFrame(m2ReleaseCrossGuard);
+  }
+  function m2ReleaseCrossGuard(){
+      // Issue122: cross-page navigation(?fwd=1/?back=1/?last=1)으로 진입한 경우만 fade-in 적용.
+      // M2_CROSS_GUARD_HEAD_HTML이 cross-page 시그널 진입 시에만 m2-cross-loading class를 부여하므로
+      // 이 클래스 보유 여부로 cross-page 여부 판정 → 단순 페이지 리프레쉬·새 탭 진입은 fade-in 미발동.
+      var wasCrossLoading = document.documentElement.classList.contains('m2-cross-loading')
+                         || document.body.classList.contains('m2-cross-loading');
+      document.documentElement.classList.remove('m2-cross-loading');
+      document.body.classList.remove('m2-cross-loading');
+      // Issue125: m2-initial-loading 가드도 함께 해제 (모든 첫 로드의 visibility 차단 풀기).
+      document.documentElement.classList.remove('m2-initial-loading');
+      if (!wasCrossLoading) return;
+      // Issue120: 가드 해제 직후 body에 .m2-cross-loaded 부여 → CSS @keyframes m2-page-fade-in 250ms 재생.
+      // animationend 후 class 제거(once). CSS selector가 없는 경우(default_background_transition: none)에는 효과 없음.
+      try {
+        document.body.classList.add('m2-cross-loaded');
+        document.body.addEventListener('animationend', function _m2FadeEnd(e){
+          if (e.animationName === 'm2-page-fade-in') {
+            document.body.classList.remove('m2-cross-loaded');
+            document.body.removeEventListener('animationend', _m2FadeEnd);
+          }
+        });
+      } catch (_) {}
+    }
+  // Issue110: markmap CDN 로드 실패·지연에도 무한 가드 방지 — 2초 후 강제 해제
+  setTimeout(m2ReleaseCrossGuard, 2000);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+// Issue87 (2026-05-04 swap): agenda 키 핸들러 (key_navigation.md 매트릭스)
+//   ←/↑ (parent) → Cover (cover_enabled=true) / 동작 없음 (cover_enabled=false)
+//   →/↓ (child)/Space → 첫 챕터 TOC(Chapter) / 첫 H1 anchor·본문(Single)
+//   ⇤/⇥ (sibling) → 동작 없음 (Agenda는 메타 페이지, sibling 없음)
+//   ⇞ PgUp → 무시 (자기 페이지)
+//   ⇟ PgDown → LAST_CHAPTER?last=1 (Chapter) / index.html?last=1 (Single)
+(function(){
+  function m2NavWithSignal(url, signal){
+      var hashIdx = url.indexOf('#');
+      var base = hashIdx === -1 ? url : url.slice(0, hashIdx);
+      var hash = hashIdx === -1 ? '' : url.slice(hashIdx);
+      var sep = base.indexOf('?') === -1 ? '?' : '&';
+      return base + sep + signal + hash;
+    }
+  const _tocData = {"content":"","children":[{"content":"<a href=\"01-day1.html\">1일차 — 아키텍처, 스토리지, 이관 전략</a>","children":[{"content":"<a href=\"01-day1.html#/1\">1일차 — 아키텍처, 스토리지, 이관 전략</a>","children":[]},{"content":"<a href=\"01-day1.html#/3\">4일 과정 흐름 — 수집에서 적재까지</a>","children":[]},{"content":"<a href=\"01-day1.html#/4\">아키텍처 — 해법이 새 문제를 낳는 사슬</a>","children":[]},{"content":"<a href=\"01-day1.html#/5\">1-0. 여는 절 — 4일 흐름과 시나리오 미리보기</a>","children":[]},{"content":"<a href=\"01-day1.html#/6\">과정 목표 — 구조를 이해하고 이관을 직접 완성함</a>","children":[]},{"content":"<a href=\"01-day1.html#/7\">전반부 개념, 후반부 구현 — 4일을 둘로 나눔</a>","children":[]},{"content":"<a href=\"01-day1.html#/8\">시나리오 미리보기 — REST → Kafka → Iceberg</a>","children":[]},{"content":"<a href=\"01-day1.html#/9\">시나리오 미리보기 — 구성 요소와 이관 방식</a>","children":[]},{"content":"<a href=\"01-day1.html#/10\">과정에서 쓰는 도구 — 4일 동안 만나는 열두 가지</a>","children":[]},{"content":"<a href=\"01-day1.html#/11\">실습 환경 — 내 PC 의 VS Code 로 내 서버 한 대에 접속해 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/12\">VS Code 화면은 네 영역 — 접속하면 넷 다 서버 쪽을 봄</a>","children":[]},{"content":"<a href=\"01-day1.html#/13\">1-1. 수명 주기와 아키텍처 진화</a>","children":[]},{"content":"<a href=\"01-day1.html#/14\">1-1. 수명 주기와 아키텍처 진화 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/15\">빅데이터란 — 기존 도구로 감당하기 어려운 데이터</a>","children":[]},{"content":"<a href=\"01-day1.html#/16\">데이터 종류 — 정형, 반정형, 비정형</a>","children":[]},{"content":"<a href=\"01-day1.html#/17\">RDB 의 한계 — 한 대를 키우는 데는 끝이 있음</a>","children":[]},{"content":"<a href=\"01-day1.html#/18\">NoSQL(Not Only SQL) — 조인을 내주고 수평 확장을 얻음</a>","children":[]},{"content":"<a href=\"01-day1.html#/19\">분산 처리 원리 — 쪼개 두고, 계산을 데이터로 보냄</a>","children":[]},{"content":"<a href=\"01-day1.html#/20\">HDFS 구조 — NameNode 는 위치, DataNode 는 블록</a>","children":[]},{"content":"<a href=\"01-day1.html#/21\">공식 문서 그림 — HDFS 의 읽기·쓰기 길</a>","children":[]},{"content":"<a href=\"01-day1.html#/22\">MapReduce — 나눠 세고 모아서 더함</a>","children":[]},{"content":"<a href=\"01-day1.html#/23\">하둡 생태계 — 역할별로 나뉜 오픈소스 묶음</a>","children":[]},{"content":"<a href=\"01-day1.html#/24\">Spark — 중간 결과를 메모리에 두고 이어 계산함</a>","children":[]},{"content":"<a href=\"01-day1.html#/25\">SQL on Hadoop — 코드 대신 SQL 로 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/26\">하둡의 대가 — 저장과 계산이 한 몸이라 생긴 비용</a>","children":[]},{"content":"<a href=\"01-day1.html#/27\">빅데이터 솔루션 지도 — 영역을 알면 제품이 바뀌어도 자리를 찾음</a>","children":[]},{"content":"<a href=\"01-day1.html#/28\">전통 ETL — 원천 DB, ETL 서버, DW 세 칸과 그 한계</a>","children":[]},{"content":"<a href=\"01-day1.html#/29\">Data Lake — 원본을 형식 그대로 쌓는 호수</a>","children":[]},{"content":"<a href=\"01-day1.html#/30\">클라우드 컴퓨팅 — 서버를 사지 않고 빌려 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/31\">온프레미스와 클라우드 — 미리 사는가, 쓴 만큼 내는가</a>","children":[]},{"content":"<a href=\"01-day1.html#/32\">책임 층 — 계단을 오를수록 직접 맡는 층이 줄어듦</a>","children":[]},{"content":"<a href=\"01-day1.html#/33\">책임 공유 모델 — 클라우드 «의» 보안과 클라우드 «안» 의 보안</a>","children":[]},{"content":"<a href=\"01-day1.html#/34\">2-tier 구조와 네 가지 문제 — 레이크와 DW 를 함께 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/35\">🔴 Data swamp — 정리 없이 쌓인 레이크는 늪이 됨</a>","children":[]},{"content":"<a href=\"01-day1.html#/36\">Lakehouse — 열린 포맷 위에 트랜잭션 층을 얹음</a>","children":[]},{"content":"<a href=\"01-day1.html#/37\">정리 — 해법이 새 문제를 낳으며 DW 에서 Lakehouse 까지 옴</a>","children":[]},{"content":"<a href=\"01-day1.html#/38\">수명 주기 — 생성에서 서빙까지 단계마다 따질 질문</a>","children":[]},{"content":"<a href=\"01-day1.html#/39\">Undercurrents 6종 — 수명 주기 전체를 떠받치는 기반</a>","children":[]},{"content":"<a href=\"01-day1.html#/40\">Modern Data Stack — 구성요소를 역할별로 나눔</a>","children":[]},{"content":"<a href=\"01-day1.html#/41\">이번 과정의 컴포넌트 지도 — 무엇이 어디에 놓이나</a>","children":[]},{"content":"<a href=\"01-day1.html#/42\">클라우드 DW 대조 — Redshift·Snowflake 는 1줄씩</a>","children":[]},{"content":"<a href=\"01-day1.html#/43\">1-2. 스토리지 계층화와 비용 최적화</a>","children":[]},{"content":"<a href=\"01-day1.html#/44\">1-2. 스토리지 계층화와 비용 최적화 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/45\">Hot·Warm·Cold 분류 기준 — 접근 빈도와 나이로 나눔</a>","children":[]},{"content":"<a href=\"01-day1.html#/46\">S3 클래스와 수명 주기 정책 — 기간이 지나면 자동으로 내림</a>","children":[]},{"content":"<a href=\"01-day1.html#/47\">행 지향과 열 지향 — 분석은 필요한 컬럼만 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/48\">공식 문서 그림 — Parquet 은 행 묶음 안에 컬럼을 쌓음</a>","children":[]},{"content":"<a href=\"01-day1.html#/49\">파일 포맷과 압축 — 용도에 맞춰 고름</a>","children":[]},{"content":"<a href=\"01-day1.html#/50\">실측 — 같은 1만 건을 형식별로 저장한 크기</a>","children":[]},{"content":"<a href=\"01-day1.html#/51\">파티션 구조 — 날짜별 폴더로 나눠 필요한 폴더만 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/52\">파일 크기 — 작은 파일이 많으면 조회가 느려짐</a>","children":[]},{"content":"<a href=\"01-day1.html#/53\">레이크 영역 — 원본, 정제, 집계로 나눠 쌓음</a>","children":[]},{"content":"<a href=\"01-day1.html#/54\">1-3. 레이크하우스 저장 계층 솔루션 소개</a>","children":[]},{"content":"<a href=\"01-day1.html#/55\">1-3. 레이크하우스 저장 계층 솔루션 소개 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/56\">AWS 글로벌 인프라 — 리전, 가용 영역, 엣지</a>","children":[]},{"content":"<a href=\"01-day1.html#/57\">리전 안의 구조 — 서울 리전을 펼쳐 봄</a>","children":[]},{"content":"<a href=\"01-day1.html#/58\">AWS 서비스 지도 — DE 가 자주 쓰는 것만 추림</a>","children":[]},{"content":"<a href=\"01-day1.html#/59\">요금 원리 — 무엇에 과금되는가</a>","children":[]},{"content":"<a href=\"01-day1.html#/60\">AWS 콘솔 — 검색창·리전·계정 메뉴의 실제 위치</a>","children":[]},{"content":"<a href=\"01-day1.html#/61\">🖥️ 시연 D1-3-1 — 콘솔 첫 3분: 로그인 직후 확인할 것</a>","children":[]},{"content":"<a href=\"01-day1.html#/62\">AWS 기본 개념 — 계정·리전·IAM 역할</a>","children":[]},{"content":"<a href=\"01-day1.html#/63\">IAM 구성요소 — 사용자, 그룹, 정책, 역할</a>","children":[]},{"content":"<a href=\"01-day1.html#/64\">🖥️ 시연 D1-3-2 — IAM 사용자 화면: 권한 탭과 보안 자격 탭</a>","children":[]},{"content":"<a href=\"01-day1.html#/65\">자격 증명 — 코드에 넣지 않고 환경변수로 받음</a>","children":[]},{"content":"<a href=\"01-day1.html#/66\">이 과정이 쓰는 데이터 서비스 셋 — S3·Glue·Athena</a>","children":[]},{"content":"<a href=\"01-day1.html#/67\">S3 — 버킷, 객체, 키</a>","children":[]},{"content":"<a href=\"01-day1.html#/68\">S3 보호 장치 — 공개 차단, 버전 관리, 암호화</a>","children":[]},{"content":"<a href=\"01-day1.html#/69\">Data Catalog 가 중심 — 여러 엔진이 같은 장부를 봄</a>","children":[]},{"content":"<a href=\"01-day1.html#/70\">공식 문서 그림 — Glue 의 Crawler·Catalog·Job</a>","children":[]},{"content":"<a href=\"01-day1.html#/71\">Athena — 서버 없이 S3 를 SQL 로 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/72\">🔴 Athena 에서 자주 막히는 곳 — 오류 이름부터 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/73\">네트워크 기초 — VPC, 서브넷, 보안 그룹</a>","children":[]},{"content":"<a href=\"01-day1.html#/74\">Hive 대비 — 파티션을 사람이 아니라 테이블이 관리함</a>","children":[]},{"content":"<a href=\"01-day1.html#/75\">하둡과 AWS 대응표 — 1:1 이 아닌 항목 포함</a>","children":[]},{"content":"<a href=\"01-day1.html#/76\">장부 비유 — 서가를 훑지 않고 장부를 바꿔 끼움</a>","children":[]},{"content":"<a href=\"01-day1.html#/77\">Iceberg 메타데이터 계층 — 목록 파일이 한 단계씩 가리킴</a>","children":[]},{"content":"<a href=\"01-day1.html#/78\">공식 문서 그림 — 카탈로그에서 데이터 파일까지</a>","children":[]},{"content":"<a href=\"01-day1.html#/79\">스냅샷 — 쓰기마다 생기는 버전</a>","children":[]},{"content":"<a href=\"01-day1.html#/80\">스키마 진화 — 메타데이터만 바꾸고 고유 ID 로 추적함</a>","children":[]},{"content":"<a href=\"01-day1.html#/81\">Spark 없이 적재하는 경로 — S3 staging 에서 INSERT·MERGE</a>","children":[]},{"content":"<a href=\"01-day1.html#/82\">🖥️ 시연 D1-3-3~5 — Iceberg 테이블을 만들고 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/83\">🖥️ 시연 D1-3-3 — 테이블 생성과 적재·조회</a>","children":[]},{"content":"<a href=\"01-day1.html#/84\">🖥️ 시연 D1-3-4 — 스키마 진화를 메타데이터 변경으로 확인함</a>","children":[]},{"content":"<a href=\"01-day1.html#/85\">🖥️ 시연 D1-3-5 — Time Travel 로 옛 스냅샷을 조회함</a>","children":[]},{"content":"<a href=\"01-day1.html#/86\">1-4. ELT 와 데이터 업데이트 패턴</a>","children":[]},{"content":"<a href=\"01-day1.html#/87\">1-4. ELT 와 데이터 업데이트 패턴 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/88\">ETL 과 ELT — 변환을 어디서 하나</a>","children":[]},{"content":"<a href=\"01-day1.html#/89\">ELT 가 가능해진 배경 — 저장과 연산이 나뉨</a>","children":[]},{"content":"<a href=\"01-day1.html#/90\">갱신 패턴 4종 — 원본을 어떻게 반영하나</a>","children":[]},{"content":"<a href=\"01-day1.html#/91\">Truncate-Reload 와 Insert-only — 언제 맞나</a>","children":[]},{"content":"<a href=\"01-day1.html#/92\">Upsert — MERGE INTO 골격</a>","children":[]},{"content":"<a href=\"01-day1.html#/93\">🔴 MERGE 소스에 같은 키가 둘이면 실패함</a>","children":[]},{"content":"<a href=\"01-day1.html#/94\">COW 와 MOR — 재인쇄와 정오표</a>","children":[]},{"content":"<a href=\"01-day1.html#/95\">COW 와 MOR 비교 — Athena 는 MOR 만 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/96\">Athena 의 UPDATE·DELETE — 원본 대신 삭제 파일이 생김</a>","children":[]},{"content":"<a href=\"01-day1.html#/97\">Compaction 순환 — 쌓이면 합치고 지우고 다시 쌓음</a>","children":[]},{"content":"<a href=\"01-day1.html#/98\">Athena SQL — CTAS 와 View 로 변환함</a>","children":[]},{"content":"<a href=\"01-day1.html#/99\">1-5. 이관 전략·증분 이관(HWM)과 시나리오 소개</a>","children":[]},{"content":"<a href=\"01-day1.html#/100\">1-5. 이관 전략·증분 이관(HWM)과 시나리오 소개 (2/2)</a>","children":[]},{"content":"<a href=\"01-day1.html#/101\">Big Bang 과 단계적 이관 — 한 번에 옮길지 나눠 옮길지</a>","children":[]},{"content":"<a href=\"01-day1.html#/102\">컷오버 순서 — 입력을 멈추고 마지막 동기화</a>","children":[]},{"content":"<a href=\"01-day1.html#/103\">정합성 검증 — 같은 시각의 소스와 대조함</a>","children":[]},{"content":"<a href=\"01-day1.html#/104\">HWM — 마지막으로 가져온 지점을 적어 둠</a>","children":[]},{"content":"<a href=\"01-day1.html#/105\">🔴 HWM 을 적재가 끝난 시점으로 잡으면 변경이 빠짐</a>","children":[]},{"content":"<a href=\"01-day1.html#/106\">HWM 순환 — 배치마다 읽고 발행하고 확인한 뒤 저장함</a>","children":[]},{"content":"<a href=\"01-day1.html#/107\">(updated_at, id) 쌍 — 같은 시각 다건을 나누는 열쇠</a>","children":[]},{"content":"<a href=\"01-day1.html#/108\">겹침 구간 — 늦게 도착한 변경을 다시 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/109\">중복 흡수 — 겹침 조회와 MERGE 를 한 쌍으로 씀</a>","children":[]},{"content":"<a href=\"01-day1.html#/110\">삭제 플래그 — HWM 은 물리 삭제를 볼 수 없음</a>","children":[]},{"content":"<a href=\"01-day1.html#/111\">재처리 시 HWM 되돌리기 — 과거 지점부터 다시 읽음</a>","children":[]},{"content":"<a href=\"01-day1.html#/112\">후반부 시나리오 — REST → Kafka → Iceberg 구조</a>","children":[]},{"content":"<a href=\"01-day1.html#/113\">API 명세 개요 — 요청 넷과 오류 처리</a>","children":[]},{"content":"<a href=\"01-day1.html#/114\">시나리오 자료 — 명세·미완성 스크립트·체크포인트</a>","children":[]},{"content":"<a href=\"01-day1.html#/115\">1-6. 인프라 배포 점검 — 3일차 구현 전 환경 확정</a>","children":[]},{"content":"<a href=\"01-day1.html#/116\">🙋 실습 P1-6-1 — 내 서버에 접속하고 신원 확인</a>","children":[]},{"content":"<a href=\"01-day1.html#/117\">🙋 실습 P1-6-2 — S3·Glue·Athena 접근 확인</a>","children":[]},{"content":"<a href=\"01-day1.html#/118\">🙋 실습 P1-6-3 — Kafka·Airflow 접속 확인</a>","children":[]},{"content":"<a href=\"01-day1.html#/119\">🙋 실습 P1-6-4 — REST 서버 호출과 응답 대조</a>","children":[]},{"content":"<a href=\"01-day1.html#/120\">🙋 실습 P1-6-5 — Claude 접속과 첫 질의</a>","children":[]},{"content":"<a href=\"01-day1.html#/121\">Claude Code 조작 기초 — 허락·중단·비우기·되돌리기</a>","children":[]},{"content":"<a href=\"01-day1.html#/122\">🖥️ 시연 D1-6-1 — 허락 고르기·중단·되돌리기·비우기를 한 번씩</a>","children":[]},{"content":"<a href=\"01-day1.html#/123\">🧰 /health 대신 forbidden 이 옴 — 허용되지 않은 위치에서 접속함</a>","children":[]},{"content":"<a href=\"01-day1.html#/124\">🧰 오류 없이 엉뚱한 곳에 붙음 — 환경변수가 비어 기본값이 쓰임</a>","children":[]},{"content":"<a href=\"01-day1.html#/125\">🔴 점검 실패를 3일차까지 미루면 구현이 멈춤</a>","children":[]},{"content":"<a href=\"01-day1.html#/126\">✅ 검증 P1-6 — 환경이 3일차 구현을 받을 수 있는지</a>","children":[]},{"content":"<a href=\"01-day1.html#/127\">1-7. 닫는 절 — 1일차 정리</a>","children":[]},{"content":"<a href=\"01-day1.html#/128\">🎬 2일차 예고 — 수집·오케스트레이션·DataOps·AI 에이전트</a>","children":[]}]},{"content":"<a href=\"02-day2.html\">2일차 — 수집, 오케스트레이션, DataOps, AI 에이전트 입문</a>","children":[{"content":"<a href=\"02-day2.html#/1\">2일차 — 수집, 오케스트레이션, DataOps, AI 에이전트 입문</a>","children":[]},{"content":"<a href=\"02-day2.html#/3\">수집 — 깨진 메시지 한 건이 DLQ 로 빠짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/4\">2-0. 여는 절 — 1일차에서 이어받기</a>","children":[]},{"content":"<a href=\"02-day2.html#/5\">🔗 1일차에서 이어받는 것 — 이관 전략과 HWM</a>","children":[]},{"content":"<a href=\"02-day2.html#/6\">2일차 목표 — 수집에서 AI 에이전트까지 네 질문</a>","children":[]},{"content":"<a href=\"02-day2.html#/7\">2-1. 데이터 수집 아키텍처 및 전략</a>","children":[]},{"content":"<a href=\"02-day2.html#/8\">지연 계단 — 처리 단위가 작아질수록 응답이 빨라짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/9\">선택 기준 — 질문 다섯 개로 고름</a>","children":[]},{"content":"<a href=\"02-day2.html#/10\">Push 와 Pull — 누가 먼저 움직이는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/11\">Event Driven Architecture — 변화가 신호가 됨</a>","children":[]},{"content":"<a href=\"02-day2.html#/12\">REST API 수집 — 요청과 응답의 구조</a>","children":[]},{"content":"<a href=\"02-day2.html#/13\">페이지네이션 — offset 과 cursor</a>","children":[]},{"content":"<a href=\"02-day2.html#/14\">🔴 offset 은 수집 도중의 변경에 밀림</a>","children":[]},{"content":"<a href=\"02-day2.html#/15\">호출 제한과 재시도 — 지수 백오프</a>","children":[]},{"content":"<a href=\"02-day2.html#/16\">지수 백오프 그래프 — 3일차 수집기의 대기 시간</a>","children":[]},{"content":"<a href=\"02-day2.html#/17\">수집 솔루션 지도 — 원천 종류별로 도구가 갈림</a>","children":[]},{"content":"<a href=\"02-day2.html#/18\">수집 설계 원칙 — 3일차 구현의 전제</a>","children":[]},{"content":"<a href=\"02-day2.html#/19\">2-2. Kafka 핵심 컴포넌트와 솔루션 소개</a>","children":[]},{"content":"<a href=\"02-day2.html#/20\">Kafka 란 — 택배 물류센터에 비유</a>","children":[]},{"content":"<a href=\"02-day2.html#/21\">Kafka 의 자리 — 저장·연산 앞의 커다란 버퍼</a>","children":[]},{"content":"<a href=\"02-day2.html#/22\">왜 Kafka 인가 — 로그형과 큐형의 차이</a>","children":[]},{"content":"<a href=\"02-day2.html#/23\">구성요소 — Broker, Topic, 복제</a>","children":[]},{"content":"<a href=\"02-day2.html#/24\">복제와 ISR — 브로커 하나를 멈춰 봄</a>","children":[]},{"content":"<a href=\"02-day2.html#/25\">Topic 과 Partition — 병렬성의 단위</a>","children":[]},{"content":"<a href=\"02-day2.html#/26\">Partition 의 두 역할 — Leader 가 받고 Follower 가 복사함</a>","children":[]},{"content":"<a href=\"02-day2.html#/27\">공식 문서 그림 — 파티션은 끝에만 덧붙는 로그</a>","children":[]},{"content":"<a href=\"02-day2.html#/28\">Producer — 키가 파티션을 정함</a>","children":[]},{"content":"<a href=\"02-day2.html#/29\">키와 파티션 실측 — 장비 5종 10건을 보냄</a>","children":[]},{"content":"<a href=\"02-day2.html#/30\">Producer 신뢰성 설정 — acks 와 멱등</a>","children":[]},{"content":"<a href=\"02-day2.html#/31\">🔴 재시도는 중복을 만듦</a>","children":[]},{"content":"<a href=\"02-day2.html#/32\">Consumer 와 Consumer Group — 파티션을 나눠 읽음</a>","children":[]},{"content":"<a href=\"02-day2.html#/33\">그룹이 파티션을 나누는 모습 — 공식 그림과 실측</a>","children":[]},{"content":"<a href=\"02-day2.html#/34\">Offset 과 커밋 — 어디까지 읽었나</a>","children":[]},{"content":"<a href=\"02-day2.html#/35\">전달 보장 세 가지 — 유실과 중복 중 무엇을 감수하나</a>","children":[]},{"content":"<a href=\"02-day2.html#/36\">자동 커밋과 수동 커밋 — 기본값의 함정</a>","children":[]},{"content":"<a href=\"02-day2.html#/37\">🖥️ 시연 D2-2-1 — 생산 명령과 키 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/38\">🖥️ 시연 D2-2-2 — 소비 그룹과 오프셋 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/39\">LAG 읽기 — 멈추면 쌓이고 다시 읽으면 0</a>","children":[]},{"content":"<a href=\"02-day2.html#/40\">AWS 스트리밍 서비스 — Kafka 와 무엇이 같고 다른가</a>","children":[]},{"content":"<a href=\"02-day2.html#/41\">시나리오에서의 역할 — Producer 와 Consumer 분리</a>","children":[]},{"content":"<a href=\"02-day2.html#/42\">2-3. 변경 데이터 캡처(CDC)</a>","children":[]},{"content":"<a href=\"02-day2.html#/43\">2-3. 변경 데이터 캡처(CDC) (2/2)</a>","children":[]},{"content":"<a href=\"02-day2.html#/44\">세 방식 비교 — 쿼리, 로그, 트리거</a>","children":[]},{"content":"<a href=\"02-day2.html#/45\">로그 기반 CDC — 변경 로그를 따라 읽음</a>","children":[]},{"content":"<a href=\"02-day2.html#/46\">Debezium 과 AWS DMS — 스냅샷 뒤에 변경을 잇는 도구</a>","children":[]},{"content":"<a href=\"02-day2.html#/47\">Debezium 아키텍처 — 소스 커넥터에서 싱크 커넥터까지</a>","children":[]},{"content":"<a href=\"02-day2.html#/48\">변경분이 Kafka 이벤트로 흐르는 구조</a>","children":[]},{"content":"<a href=\"02-day2.html#/49\">🖥️ 시연 D2-3-1 — CDC 구성: MySQL 변경을 PostgreSQL 로</a>","children":[]},{"content":"<a href=\"02-day2.html#/50\">🖥️ 시연 D2-3-2 — 커넥터 등록과 첫 스냅샷</a>","children":[]},{"content":"<a href=\"02-day2.html#/51\">🖥️ 시연 D2-3-3 — insert·update·delete 가 그대로 옮겨짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/52\">시나리오 연결 — 쿼리 기반 HWM 과 삭제 표시</a>","children":[]},{"content":"<a href=\"02-day2.html#/53\">2-4. 스키마 진화 및 오류 처리</a>","children":[]},{"content":"<a href=\"02-day2.html#/54\">Schema Registry — 형식을 등록하고 검사함</a>","children":[]},{"content":"<a href=\"02-day2.html#/55\">호환성 정책 — 무엇을 먼저 올리는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/56\">Dead-Letter Queue — 되돌릴 수 없는 메시지를 빼냄</a>","children":[]},{"content":"<a href=\"02-day2.html#/57\">오류 네 갈래 — 갈림길마다 가는 길이 다름</a>","children":[]},{"content":"<a href=\"02-day2.html#/58\">DLQ 레코드 설계 — 원문은 그대로, 사유는 헤더로</a>","children":[]},{"content":"<a href=\"02-day2.html#/59\">지연 도착 데이터 — 늦게 온 편지 처리</a>","children":[]},{"content":"<a href=\"02-day2.html#/60\">2-5. 오케스트레이션과 Airflow</a>","children":[]},{"content":"<a href=\"02-day2.html#/61\">2-5. 오케스트레이션과 Airflow (2/2)</a>","children":[]},{"content":"<a href=\"02-day2.html#/62\">오케스트레이션 도구 — cron 에서 Airflow 까지</a>","children":[]},{"content":"<a href=\"02-day2.html#/63\">Airflow 의 역할 분담 — 프로세스마다 하나씩 맡음</a>","children":[]},{"content":"<a href=\"02-day2.html#/64\">공식 문서 그림 — Airflow 3 기본 구성</a>","children":[]},{"content":"<a href=\"02-day2.html#/65\">DAG, Operator, Task — 작업 흐름을 코드로 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/66\">웹 화면의 Graph — DAG 가 태스크 셋으로 그려짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/67\">태스크 한 번의 생애 — 상태가 차례로 이어짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/68\">작성 예 — DAG 골격 한눈에 보기</a>","children":[]},{"content":"<a href=\"02-day2.html#/69\">스케줄, catchup, backfill — 시간 구간 단위로 돎</a>","children":[]},{"content":"<a href=\"02-day2.html#/70\">웹 화면의 Backfill — 구간과 재처리 범위를 고름</a>","children":[]},{"content":"<a href=\"02-day2.html#/71\">재시도, 백오프, 타임아웃 — 실패를 다루는 설정</a>","children":[]},{"content":"<a href=\"02-day2.html#/72\">재시도 화면 — 두 번 실패하고 세 번째에 성공함</a>","children":[]},{"content":"<a href=\"02-day2.html#/73\">멱등성 — 재실행해도 결과가 같음</a>","children":[]},{"content":"<a href=\"02-day2.html#/74\">실행 간 상태 — HWM 을 어디에 둘까</a>","children":[]},{"content":"<a href=\"02-day2.html#/75\">🖥️ 시연 D2-5-1 — DAG 실행과 재시도 명령</a>","children":[]},{"content":"<a href=\"02-day2.html#/76\">웹 화면의 DAG 목록 — 일정과 마지막 실행 결과</a>","children":[]},{"content":"<a href=\"02-day2.html#/77\">🖥️ 시연 D2-5-2 — 로그와 실패 지점 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/78\">실패 화면 — 어디서, 몇 번, 왜 실패했나</a>","children":[]},{"content":"<a href=\"02-day2.html#/79\">2-6. DataOps 및 모니터링</a>","children":[]},{"content":"<a href=\"02-day2.html#/80\">운영의 한 바퀴 — 검사에서 대응까지 이어짐</a>","children":[]},{"content":"<a href=\"02-day2.html#/81\">DataOps — 자동화, 테스트, 관측을 파이프라인에 붙임</a>","children":[]},{"content":"<a href=\"02-day2.html#/82\">데이터 품질 검증 — 규칙을 코드로 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/83\">관측성 네 축 — 계기판에 올릴 것</a>","children":[]},{"content":"<a href=\"02-day2.html#/84\">AWS 모니터링 서비스 — 지표, 이력, 알림</a>","children":[]},{"content":"<a href=\"02-day2.html#/85\">접근 제어 — IAM 과 Lake Formation</a>","children":[]},{"content":"<a href=\"02-day2.html#/86\">사고 대응 — 범위를 재고, 위치를 찾고, 다시 돌림</a>","children":[]},{"content":"<a href=\"02-day2.html#/87\">2-7. AI 코딩의 진화와 DE 의 Agent Engineering</a>","children":[]},{"content":"<a href=\"02-day2.html#/88\">AI 용어 ① — 설계 대상이 넓어진 여섯 단계</a>","children":[]},{"content":"<a href=\"02-day2.html#/89\">AI 용어 ② — 실습에서 자주 쓰는 말</a>","children":[]},{"content":"<a href=\"02-day2.html#/90\">4단계 진화 — 누가 판단하는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/91\">이 과정의 자리 — 반입 코드는 Vibe 로 두지 않음</a>","children":[]},{"content":"<a href=\"02-day2.html#/92\">웹 대화와 에이전트 — 답을 옮겨 붙이느냐, 폴더에서 직접 고치느냐</a>","children":[]},{"content":"<a href=\"02-day2.html#/93\">Agent 의 세 구성요소 — 규칙, 도구, 검증 루프</a>","children":[]},{"content":"<a href=\"02-day2.html#/94\">규칙 파일 — 짧고 확인 가능하게 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/95\">도구와 권한 — 에이전트가 할 수 있는 범위</a>","children":[]},{"content":"<a href=\"02-day2.html#/96\">하네스 네 층 — 도구 위에 규칙·맥락·자동화를 얹음</a>","children":[]},{"content":"<a href=\"02-day2.html#/97\">🖥️ 시연 D2-7-1 — 규칙 파일을 읽히고 권한 모드를 바꿔 봄</a>","children":[]},{"content":"<a href=\"02-day2.html#/98\">한 턴 안에서 일어나는 일 — 의도 → 계획 → 도구 → 확인</a>","children":[]},{"content":"<a href=\"02-day2.html#/99\">검증 루프 — 실행하고, 판독하고, 고침</a>","children":[]},{"content":"<a href=\"02-day2.html#/100\">왜 DE 에 필요한가 — air-gap 반입 전 검증</a>","children":[]},{"content":"<a href=\"02-day2.html#/101\">반입 전 검증 도구 — 역할을 나눠 씀</a>","children":[]},{"content":"<a href=\"02-day2.html#/102\">점검 관점 다섯 가지 — 에이전트에게 확인시킬 것</a>","children":[]},{"content":"<a href=\"02-day2.html#/103\">에이전트에 줄 지시문 — 예시</a>","children":[]},{"content":"<a href=\"02-day2.html#/104\">🙋 실습 P2-7-1 — 반입 전 초기 스크립트 검증</a>","children":[]},{"content":"<a href=\"02-day2.html#/105\">커스텀 스크립트 요건 — 고객 환경에 맞춘 조건</a>","children":[]},{"content":"<a href=\"02-day2.html#/106\">🙋 실습 P2-7-2 — 검증 결과를 반영한 커스텀 스크립트 생성</a>","children":[]},{"content":"<a href=\"02-day2.html#/107\">✅ 검증 P2-7 — 반입 전 스크립트가 통과하는가</a>","children":[]},{"content":"<a href=\"02-day2.html#/108\">🎬 3~4일차 예고 — 실행 중 에러를 에이전트에 넘기는 법</a>","children":[]},{"content":"<a href=\"02-day2.html#/109\">2-8. 닫는 절 — 2일차 정리</a>","children":[]},{"content":"<a href=\"02-day2.html#/110\">2일차에 정리한 것 — 다섯 가지 원칙</a>","children":[]},{"content":"<a href=\"02-day2.html#/111\">🎬 3일차 예고 — 시나리오 ① 초기 이관</a>","children":[]}]},{"content":"<a href=\"03-day3.html\">3일차 — 시나리오 ① 초기 이관</a>","children":[{"content":"<a href=\"03-day3.html#/1\">3일차 — 시나리오 ① 초기 이관</a>","children":[]},{"content":"<a href=\"03-day3.html#/3\">초기 이관 — 건수가 두 배가 되는 고장</a>","children":[]},{"content":"<a href=\"03-day3.html#/4\">3-0. 여는 절 — 시나리오 ① 브리핑</a>","children":[]},{"content":"<a href=\"03-day3.html#/5\">3-0. 여는 절 — 시나리오 ① 브리핑 (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/6\">🔗 2일차에서 이어받음 — REST → Kafka → Iceberg 한 줄 구조</a>","children":[]},{"content":"<a href=\"03-day3.html#/7\">시나리오 그림 — 3일차 초기 이관의 다섯 단계</a>","children":[]},{"content":"<a href=\"03-day3.html#/8\">REST API 명세 리뷰 — 명세만 주어지고 서버 내부는 비공개</a>","children":[]},{"content":"<a href=\"03-day3.html#/9\">🖥️ 시연 D3-0-1 — 완성본 실행 결과와 요약 출력 형식</a>","children":[]},{"content":"<a href=\"03-day3.html#/10\">미완성 스크립트 구조 — 파일 표와 TODO 위치</a>","children":[]},{"content":"<a href=\"03-day3.html#/11\">순서와 체크포인트 — 6단계, CP3-1~5</a>","children":[]},{"content":"<a href=\"03-day3.html#/12\">체크포인트 — 앞 단계가 맞아야 다음으로 감</a>","children":[]},{"content":"<a href=\"03-day3.html#/13\">에이전트에게 줄 것 — 규칙·도구·검증 루프</a>","children":[]},{"content":"<a href=\"03-day3.html#/14\">TODO 마다 대화를 비움 — /clear 를 쓰는 이유</a>","children":[]},{"content":"<a href=\"03-day3.html#/15\">에이전트가 어기기 쉬운 제약</a>","children":[]},{"content":"<a href=\"03-day3.html#/16\">Claude 디버깅 프로토콜 — 깨졌을 때 줄 것</a>","children":[]},{"content":"<a href=\"03-day3.html#/17\">에러 일지 — 3~4일차 동안 남기는 산출물</a>","children":[]},{"content":"<a href=\"03-day3.html#/18\">git 이 필요한 이유 — 파일 이름 대신 저장 지점이 남음</a>","children":[]},{"content":"<a href=\"03-day3.html#/19\">git 저장 지점 — 고치기 전 상태를 남겨 언제든 되돌림</a>","children":[]},{"content":"<a href=\"03-day3.html#/20\">🖥️ 시연 D3-0-2 — 저장 지점 → 고장 → 원복</a>","children":[]},{"content":"<a href=\"03-day3.html#/21\">3-1. 수집과 발행 — producer</a>","children":[]},{"content":"<a href=\"03-day3.html#/22\">3-1. 수집과 발행 — producer (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/23\">공식 문서 그림 — Kafka 를 가운데 두고 보내는 쪽과 읽는 쪽이 갈림</a>","children":[]},{"content":"<a href=\"03-day3.html#/24\">offset 과 cursor — 수집 중에 데이터가 바뀌면 갈림</a>","children":[]},{"content":"<a href=\"03-day3.html#/25\">재시도 — 기다릴 것과 포기할 것을 나눔</a>","children":[]},{"content":"<a href=\"03-day3.html#/26\">발행 — 키는 장비 번호, 전달 확인까지 기다림</a>","children":[]},{"content":"<a href=\"03-day3.html#/27\">필수 필드가 없는 레코드 — 발행하지 않고 DLQ 로 보냄</a>","children":[]},{"content":"<a href=\"03-day3.html#/28\">발행 경로 — 필수 필드가 갈림길</a>","children":[]},{"content":"<a href=\"03-day3.html#/29\">🔴 장애가 켜진 뒤 실패를 성공으로 끝내면 안 됨</a>","children":[]},{"content":"<a href=\"03-day3.html#/30\">🧰 Traceback 끝이 RuntimeError — REST 재시도 상한을 넘김</a>","children":[]},{"content":"<a href=\"03-day3.html#/31\">🧰 전달 실패: 줄이 이어지고 요약 failed > 0 — 브로커가 받지 못함</a>","children":[]},{"content":"<a href=\"03-day3.html#/32\">🙋 실습 P3-1-1 — producer 전량 수집·발행 완성</a>","children":[]},{"content":"<a href=\"03-day3.html#/33\">✅ 검증 P3-1 — 전량 발행 건수 대조 (CP3-1)</a>","children":[]},{"content":"<a href=\"03-day3.html#/34\">🙋 실습 P3-1-2 — 고장 내기: 닿지 않는 소스 주소</a>","children":[]},{"content":"<a href=\"03-day3.html#/35\">3-2. 소비와 적재 — consumer · 업로드 · INSERT</a>","children":[]},{"content":"<a href=\"03-day3.html#/36\">배치 소비 — 시작 시점의 끝 오프셋까지만 읽고 종료</a>","children":[]},{"content":"<a href=\"03-day3.html#/37\">poison pill — 깨진 메시지는 DLQ 로 넘기고 계속 읽음</a>","children":[]},{"content":"<a href=\"03-day3.html#/38\">🔴 커밋이 파일 쓰기보다 먼저 가면 행이 사라짐</a>","children":[]},{"content":"<a href=\"03-day3.html#/39\">올바른 순서 — 오프셋 커밋은 맨 마지막</a>","children":[]},{"content":"<a href=\"03-day3.html#/40\">같은 구간은 같은 파일 이름 — 재실행 안전의 바탕</a>","children":[]},{"content":"<a href=\"03-day3.html#/41\">스테이징 뷰 — id 별로 가장 늦게 도착한 한 건만 남김</a>","children":[]},{"content":"<a href=\"03-day3.html#/42\">초기 적재 — 비우고 채우는 두 문장</a>","children":[]},{"content":"<a href=\"03-day3.html#/43\">🧰 파티션 할당 실패 로 끝남 — 구독한 토픽이 없음</a>","children":[]},{"content":"<a href=\"03-day3.html#/44\">🧰 다시 돌리니 messages 0, file null — 이미 커밋한 구간이라 정상</a>","children":[]},{"content":"<a href=\"03-day3.html#/45\">🙋 실습 P3-2-1 — consumer 소비와 파일 쓰기 완성</a>","children":[]},{"content":"<a href=\"03-day3.html#/46\">🙋 실습 P3-2-2 — 업로드와 초기 적재 실행</a>","children":[]},{"content":"<a href=\"03-day3.html#/47\">🙋 실습 P3-2-3 — 고장 내기: 커밋 전에 끊긴 소비</a>","children":[]},{"content":"<a href=\"03-day3.html#/48\">✅ 검증 P3-2 — 소비 건수와 적재 건수 대조 (CP3-2·CP3-3)</a>","children":[]},{"content":"<a href=\"03-day3.html#/49\">3-3. 정합성 검증</a>","children":[]},{"content":"<a href=\"03-day3.html#/50\">3-3. 정합성 검증 (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/51\">기대값은 고정하지 않고 소스에서 구함</a>","children":[]},{"content":"<a href=\"03-day3.html#/52\">🔴 시각을 ms 로 자르는 방식이 다르면 최신 시각이 어긋남</a>","children":[]},{"content":"<a href=\"03-day3.html#/53\">같은 원본, 다른 ms — 자름과 반올림</a>","children":[]},{"content":"<a href=\"03-day3.html#/54\">오진 사례 — 비교 로직을 의심했으나 비교값이 이미 달랐음</a>","children":[]},{"content":"<a href=\"03-day3.html#/55\">토픽 오프셋 — 소비 건수와 발행 건수를 잇는 고리</a>","children":[]},{"content":"<a href=\"03-day3.html#/56\">불일치할 때 보는 순서 — 위에서부터 봄</a>","children":[]},{"content":"<a href=\"03-day3.html#/57\">🙋 실습 P3-3-1 — 대조 쿼리 작성과 검증 자동화</a>","children":[]},{"content":"<a href=\"03-day3.html#/58\">✅ 검증 P3-3 — 네 숫자가 소스와 같은가 (CP3-4)</a>","children":[]},{"content":"<a href=\"03-day3.html#/59\">🧰 count(*) 가 소스의 두 배 — 비우지 않고 다시 적재함</a>","children":[]},{"content":"<a href=\"03-day3.html#/60\">🙋 실습 P3-3-2 — 고장 내기: 비우지 않은 재적재</a>","children":[]},{"content":"<a href=\"03-day3.html#/61\">3-4. ELT 변환</a>","children":[]},{"content":"<a href=\"03-day3.html#/62\">3-4. ELT 변환 (2/2)</a>","children":[]},{"content":"<a href=\"03-day3.html#/63\">결측 -1 과 이상치 — 지우지 않고 NULL 로 바꿔 평균에서 뺌</a>","children":[]},{"content":"<a href=\"03-day3.html#/64\">🔴 결측을 0 으로 채우면 평균이 낮아짐</a>","children":[]},{"content":"<a href=\"03-day3.html#/65\">원본에서 갈라지는 두 산출물 — 굳힌 테이블과 계산하는 뷰</a>","children":[]},{"content":"<a href=\"03-day3.html#/66\">🙋 실습 P3-4-1 — 일별 통계 CTAS 와 최신 위치 뷰 만들기</a>","children":[]},{"content":"<a href=\"03-day3.html#/67\">✅ 검증 P3-4 — 일별 통계 건수 합이 적재 건수와 같은가 (CP3-5)</a>","children":[]},{"content":"<a href=\"03-day3.html#/68\">🧰 CTAS 재실행이 «이미 있음» 오류 — 같은 이름 테이블이 남음</a>","children":[]},{"content":"<a href=\"03-day3.html#/69\">🙋 실습 P3-4-2 — 고장 내기: 결측을 0 으로</a>","children":[]},{"content":"<a href=\"03-day3.html#/70\">3-5. 닫는 절 — 3일차 정리</a>","children":[]},{"content":"<a href=\"03-day3.html#/71\">3일차 산출물 — 4일차에 이어받는 것</a>","children":[]},{"content":"<a href=\"03-day3.html#/72\">🎬 4일차 예고 — 변경분만 옮기는 증분 이관</a>","children":[]}]},{"content":"<a href=\"04-day4.html\">4일차 — 시나리오 ② 증분 이관과 운영 자동화</a>","children":[{"content":"<a href=\"04-day4.html#/1\">4일차 — 시나리오 ② 증분 이관과 운영 자동화</a>","children":[]},{"content":"<a href=\"04-day4.html#/3\">증분 이관 — HWM 전진과 변경분 MERGE</a>","children":[]},{"content":"<a href=\"04-day4.html#/4\">4-0. 여는 절 — 시나리오 ② 브리핑</a>","children":[]},{"content":"<a href=\"04-day4.html#/5\">🔗 3일차에서 이어받는 것 — 완성본과 미완성 3곳</a>","children":[]},{"content":"<a href=\"04-day4.html#/6\">시나리오 그림 — 4일차 증분 이관의 네 단계</a>","children":[]},{"content":"<a href=\"04-day4.html#/7\">풀어야 할 문제 — 소스 변경을 적재에 맞추는 일곱 가지</a>","children":[]},{"content":"<a href=\"04-day4.html#/8\">일곱 가지 문제 한눈에 — 모두 «적재를 소스에 맞춤» 으로 모임</a>","children":[]},{"content":"<a href=\"04-day4.html#/9\">체크포인트 CP4-1~6 — 기대값은 소스에서 구함</a>","children":[]},{"content":"<a href=\"04-day4.html#/10\">✅ 검증 P4-0 — 출발 상태 확인 (3일차 CP3-1~5 통과 상태)</a>","children":[]},{"content":"<a href=\"04-day4.html#/11\">디버깅 지시문과 에러 일지 — 3일차 양식 그대로</a>","children":[]},{"content":"<a href=\"04-day4.html#/12\">4-1. HWM 저장과 증분 수집</a>","children":[]},{"content":"<a href=\"04-day4.html#/13\">HWM 은 시각 하나가 아니라 (시각, id) 한 쌍</a>","children":[]},{"content":"<a href=\"04-day4.html#/14\">변경 피드 — has_more 가 false 될 때까지 이어 읽음</a>","children":[]},{"content":"<a href=\"04-day4.html#/15\">겹침 구간 — 넓히면 재읽기는 늘고 놓침은 줄어듦</a>","children":[]},{"content":"<a href=\"04-day4.html#/16\">증분 한 바퀴 — 발행이 모두 ack 된 뒤에만 HWM 을 저장함</a>","children":[]},{"content":"<a href=\"04-day4.html#/17\">🔴 직접 쓰기는 중단되면 파일이 깨짐 — 임시 파일로 바꿔 씀</a>","children":[]},{"content":"<a href=\"04-day4.html#/18\">🧰 producer 가 바로 끝나고 종료 코드 2 — HWM 상태 파일이 없음</a>","children":[]},{"content":"<a href=\"04-day4.html#/19\">🧰 hwm 이 «갱신하지 않음(전달 실패)» — 일부 발행이 ack 안 됨</a>","children":[]},{"content":"<a href=\"04-day4.html#/20\">🙋 실습 P4-1-1 — HWM 읽기·저장을 깨지지 않게 채움</a>","children":[]},{"content":"<a href=\"04-day4.html#/21\">🙋 실습 P4-1-2 — 증분 발행 완성과 HWM 전진 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/22\">🙋 실습 P4-1-3 — 고장 내기: HWM 경로를 틀려 설정 오류 읽기</a>","children":[]},{"content":"<a href=\"04-day4.html#/23\">✅ 검증 P4-1 — HWM 무결성과 증분 발행 (CP4-1·CP4-2)</a>","children":[]},{"content":"<a href=\"04-day4.html#/24\">4-2. MERGE 반영 · 멱등 · 지연 도착</a>","children":[]},{"content":"<a href=\"04-day4.html#/25\">MERGE 분기 지도 — 키가 맞으면 삭제·갱신, 아니면 삽입</a>","children":[]},{"content":"<a href=\"04-day4.html#/26\">MERGE 골격 — 분기 순서와 조건 자리만 보임</a>","children":[]},{"content":"<a href=\"04-day4.html#/27\">🔴 지연 도착 변경은 시각이 더 작음 — 대소 비교로 쓰면 놓침</a>","children":[]},{"content":"<a href=\"04-day4.html#/28\">멱등 세 단계 — 여러 번 와도 한 번 쓴 결과로 모임</a>","children":[]},{"content":"<a href=\"04-day4.html#/29\">오류 응답 — 다시 할 것과 고칠 것을 가름</a>","children":[]},{"content":"<a href=\"04-day4.html#/30\">DLQ — 깨진 메시지를 옆으로 빼고 계속 감</a>","children":[]},{"content":"<a href=\"04-day4.html#/31\">🧰 지연 변경한 id 만 소스와 값이 다름 — 갱신 조건이 크기 비교(&gt;)</a>","children":[]},{"content":"<a href=\"04-day4.html#/32\">🧰 삭제 표시 id 가 적재 테이블에 남음 — 삭제 분기가 갱신 분기보다 뒤</a>","children":[]},{"content":"<a href=\"04-day4.html#/33\">오진 사례 — 고쳤는데 같은 불일치면 입력부터 봄</a>","children":[]},{"content":"<a href=\"04-day4.html#/34\">🙋 실습 P4-2-1 — MERGE 분기 3개를 채움</a>","children":[]},{"content":"<a href=\"04-day4.html#/35\">🙋 실습 P4-2-2 — 재실행 비교와 지연 도착 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/36\">🙋 실습 P4-2-3 — 고장 내기: 분기 순서를 바꿔 삭제 잔존 보기</a>","children":[]},{"content":"<a href=\"04-day4.html#/37\">✅ 검증 P4-2 — 적재 일치·멱등·지연 도착 (CP4-3~5)</a>","children":[]},{"content":"<a href=\"04-day4.html#/38\">4-3. Airflow 로 파이프라인 자동화</a>","children":[]},{"content":"<a href=\"04-day4.html#/39\">초기·증분 DAG 두 개 — 작업 순서는 같고 스케줄이 다름</a>","children":[]},{"content":"<a href=\"04-day4.html#/40\">DAG 한 줄 — 잠금에서 게이트까지 다섯 Task</a>","children":[]},{"content":"<a href=\"04-day4.html#/41\">Consumer 를 배치 Task 로 — 끝 오프셋까지만 읽음</a>","children":[]},{"content":"<a href=\"04-day4.html#/42\">오프셋 읽기 — consumer 마다 자기 위치를 가짐</a>","children":[]},{"content":"<a href=\"04-day4.html#/43\">재시도는 일시 오류에만 — 영구 오류는 바로 실패</a>","children":[]},{"content":"<a href=\"04-day4.html#/44\">🔴 실행 간 HWM 을 로컬 파일에 둠 — 같은 서버에서만 유효함</a>","children":[]},{"content":"<a href=\"04-day4.html#/45\">잠금 — 초기 이관과 증분이 HWM 을 같이 쓰지 않게 함</a>","children":[]},{"content":"<a href=\"04-day4.html#/46\">품질 게이트 — 중복 id·삭제 잔존이 있으면 실패</a>","children":[]},{"content":"<a href=\"04-day4.html#/47\">🧰 증분 DAG 가 skipped 로 끝남 — 다른 실행이 잠금을 쥐고 있음</a>","children":[]},{"content":"<a href=\"04-day4.html#/48\">🧰 Task 가 재시도 없이 바로 실패 — 하위 프로세스 종료 코드 2</a>","children":[]},{"content":"<a href=\"04-day4.html#/49\">오진 사례 — 경보에 원인이 비어 콜백 코드를 의심</a>","children":[]},{"content":"<a href=\"04-day4.html#/50\">🙋 실습 P4-3-1 — dag-tasks 를 채워 DAG 두 개를 완성</a>","children":[]},{"content":"<a href=\"04-day4.html#/51\">🙋 실습 P4-3-2 — 고장 내기: 브로커 주소를 틀려 HWM 불변 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/52\">🙋 실습 P4-3-3 — 초기 실행 중 증분이 건너뛰어지는지 확인</a>","children":[]},{"content":"<a href=\"04-day4.html#/53\">✅ 검증 P4-3 — 자동화 결과 (CP4-6)</a>","children":[]},{"content":"<a href=\"04-day4.html#/54\">4-4. 통합 점검과 과정 마무리</a>","children":[]},{"content":"<a href=\"04-day4.html#/55\">🙋 실습 P4-4-1 — 초기·증분 End-to-End 점검</a>","children":[]},{"content":"<a href=\"04-day4.html#/56\">DataOps 적용 — 품질 검증·알림·사고 순서</a>","children":[]},{"content":"<a href=\"04-day4.html#/57\">4일차 사고 대응표 — 증상·원인·해결·예방</a>","children":[]},{"content":"<a href=\"04-day4.html#/58\">🖥️ 시연 D4-4-1 — 에러 일지 사례 1건 재현: 발행 실패에서 복구까지</a>","children":[]},{"content":"<a href=\"04-day4.html#/59\">✅ 검증 P4-4 — 4일 파이프라인 전체 대조 (CP4-1~6)</a>","children":[]},{"content":"<a href=\"04-day4.html#/60\">에러 일지 공유 — 한 건을 다섯 칸으로</a>","children":[]},{"content":"<a href=\"04-day4.html#/61\">Claude 활용 회고 — 맡긴 것과 맡기지 않은 것</a>","children":[]},{"content":"<a href=\"04-day4.html#/62\">4일 정리 — 개념에서 자동화까지</a>","children":[]},{"content":"<a href=\"04-day4.html#/63\">과정 뒤에 볼 자료 — 수준별로 고름</a>","children":[]},{"content":"<a href=\"04-day4.html#/64\">마무리와 Q&A</a>","children":[]}]},{"content":"<a href=\"05-appendix.html\">부록 — 처음 듣는 용어와 개념</a>","children":[{"content":"<a href=\"05-appendix.html#/1\">부록 — 처음 듣는 용어와 개념</a>","children":[]},{"content":"<a href=\"05-appendix.html#/3\">부록 사용법 — 어느 장을 펴면 되나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/4\">A-1. 데이터 형태와 형식</a>","children":[]},{"content":"<a href=\"05-appendix.html#/5\">A-2. SQL 과 데이터베이스</a>","children":[]},{"content":"<a href=\"05-appendix.html#/6\">A-3. 값·시각·분석</a>","children":[]},{"content":"<a href=\"05-appendix.html#/7\">A-4. 데이터 파일 형식 — 한눈에 비교</a>","children":[]},{"content":"<a href=\"05-appendix.html#/8\">A-5. 데이터 크기 단위 — 1000배씩 오르는 계단</a>","children":[]},{"content":"<a href=\"05-appendix.html#/9\">B-1. 분산 처리 기초 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/10\">B-1. 분산 처리 기초 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/11\">B-2. 하둡 생태계와 저장 구조</a>","children":[]},{"content":"<a href=\"05-appendix.html#/12\">B-3. NoSQL — 왜 나왔고 무엇이 다른가</a>","children":[]},{"content":"<a href=\"05-appendix.html#/13\">B-4. CAP 이론 — 셋 중 둘만 고름</a>","children":[]},{"content":"<a href=\"05-appendix.html#/14\">B-5. HDFS — 설계 목표와 두 데몬</a>","children":[]},{"content":"<a href=\"05-appendix.html#/15\">B-6. MapReduce — 단어 세기를 따라가 봄</a>","children":[]},{"content":"<a href=\"05-appendix.html#/16\">B-7. 하둡 생태계 — 도구 한 줄 정리</a>","children":[]},{"content":"<a href=\"05-appendix.html#/17\">B-8. Hive — SQL 을 MapReduce 로 바꿈</a>","children":[]},{"content":"<a href=\"05-appendix.html#/18\">B-9. 하둡이 맞지 않는 분야</a>","children":[]},{"content":"<a href=\"05-appendix.html#/19\">C-1. 클라우드 기초 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/20\">C-1. 클라우드 기초 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/21\">C-2. AWS 저장·조회 서비스 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/22\">C-2. AWS 저장·조회 서비스 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/23\">C-3. AWS 보안·네트워크·감시</a>","children":[]},{"content":"<a href=\"05-appendix.html#/24\">C-4. AWS 데이터 이동 — 사내 자료와 실시간 흐름을 올리는 서비스</a>","children":[]},{"content":"<a href=\"05-appendix.html#/25\">C-5. AWS 저장소 — 디스크·파일·객체·보관</a>","children":[]},{"content":"<a href=\"05-appendix.html#/26\">C-6. AWS 분석·서빙 서비스 — EMR·DynamoDB·Redshift·QuickSight</a>","children":[]},{"content":"<a href=\"05-appendix.html#/27\">D-1. Kafka 기본 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/28\">D-1. Kafka 기본 — 네 가지 구성 요소</a>","children":[]},{"content":"<a href=\"05-appendix.html#/29\">D-1. Kafka 기본 — 여섯 가지 특징</a>","children":[]},{"content":"<a href=\"05-appendix.html#/30\">D-1. Kafka 기본 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/31\">D-2. 전달 보장 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/32\">D-2. 전달 보장과 실패 처리 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/33\">D-3. CDC 와 AWS 관리형 스트림</a>","children":[]},{"content":"<a href=\"05-appendix.html#/34\">D-4. Producer 설정 — 묶어 보내고 압축해 처리량을 높임</a>","children":[]},{"content":"<a href=\"05-appendix.html#/35\">D-5. 스트림 처리 엔진 — Kafka 위에서 변환·집계하는 세 갈래</a>","children":[]},{"content":"<a href=\"05-appendix.html#/36\">D-5. 스트림 처리 개념 — 윈도우·이벤트 시간·워터마크</a>","children":[]},{"content":"<a href=\"05-appendix.html#/37\">D-6. 수집 도구 — Flume 과 Kafka Connect</a>","children":[]},{"content":"<a href=\"05-appendix.html#/38\">E-1. Iceberg 테이블 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/39\">E-1. Iceberg 테이블 — 여섯 가지 특징</a>","children":[]},{"content":"<a href=\"05-appendix.html#/40\">E-1. Iceberg 테이블 — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/41\">E-2. 표 갱신과 관리</a>","children":[]},{"content":"<a href=\"05-appendix.html#/42\">E-3. 저장 방식 비교 — 웨어하우스와 데이터 레이크, 그리고 데이터 마트</a>","children":[]},{"content":"<a href=\"05-appendix.html#/43\">F-1. 이관과 변환</a>","children":[]},{"content":"<a href=\"05-appendix.html#/44\">F-2. 실패에 견디기</a>","children":[]},{"content":"<a href=\"05-appendix.html#/45\">F-3. 오케스트레이션과 Airflow — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/46\">F-3. 오케스트레이션과 Airflow — 여섯 가지 특징</a>","children":[]},{"content":"<a href=\"05-appendix.html#/47\">F-3. 오케스트레이션과 Airflow — 용어</a>","children":[]},{"content":"<a href=\"05-appendix.html#/48\">F-3. Airflow — DAG 작성과 운영 요령</a>","children":[]},{"content":"<a href=\"05-appendix.html#/49\">F-4. 운영과 관측</a>","children":[]},{"content":"<a href=\"05-appendix.html#/50\">F-5. Oozie — 하둡 시절의 워크플로 엔진</a>","children":[]},{"content":"<a href=\"05-appendix.html#/51\">F-6. 데이터 품질 — 네 지표와 검증 기법</a>","children":[]},{"content":"<a href=\"05-appendix.html#/52\">F-7. 시스템 모니터링 — Prometheus 와 Grafana</a>","children":[]},{"content":"<a href=\"05-appendix.html#/53\">G-1. 개발 도구</a>","children":[]},{"content":"<a href=\"05-appendix.html#/54\">G-1. 개발 도구 — VS Code 와 Remote-SSH</a>","children":[]},{"content":"<a href=\"05-appendix.html#/55\">G-1. 개발 도구 — ego (lite) 설치 ① 내려받기·실행</a>","children":[]},{"content":"<a href=\"05-appendix.html#/56\">G-1. 개발 도구 — ego (lite) 설치 ② 설치·시작</a>","children":[]},{"content":"<a href=\"05-appendix.html#/57\">G-1. 개발 도구 — ego (lite) 설치 ③ 첫 실행 설정</a>","children":[]},{"content":"<a href=\"05-appendix.html#/58\">G-1. 개발 도구 — ego (lite) 설치 ④ 설치 확인</a>","children":[]},{"content":"<a href=\"05-appendix.html#/59\">G-1. 개발 도구 — Markdown 핵심 문법</a>","children":[]},{"content":"<a href=\"05-appendix.html#/60\">G-1. 개발 도구 — Git 의 흐름</a>","children":[]},{"content":"<a href=\"05-appendix.html#/61\">G-1. 개발 도구 — Git 명령과 브랜치</a>","children":[]},{"content":"<a href=\"05-appendix.html#/62\">G-1. 개발 도구 — Docker, 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/63\">G-1. 개발 도구 — Docker 명령</a>","children":[]},{"content":"<a href=\"05-appendix.html#/64\">G-1. 개발 도구 — 리눅스 명령과 경로</a>","children":[]},{"content":"<a href=\"05-appendix.html#/65\">G-1. 개발 도구 — SSH 키(공개키·개인키)</a>","children":[]},{"content":"<a href=\"05-appendix.html#/66\">G-1. 개발 도구 — Python 자료형과 JSON</a>","children":[]},{"content":"<a href=\"05-appendix.html#/67\">G-2. AI 에이전트 — 무엇이고 왜 쓰나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/68\">G-2. AI 에이전트 — LLM 이 하는 일</a>","children":[]},{"content":"<a href=\"05-appendix.html#/69\">G-2. AI 에이전트 — LLM 이 틀리는 세 가지 방식</a>","children":[]},{"content":"<a href=\"05-appendix.html#/70\">G-2. AI 에이전트 — 도구의 진화 (채팅 → IDE → CLI)</a>","children":[]},{"content":"<a href=\"05-appendix.html#/71\">G-2. AI 에이전트 — 바이브 코딩과 그 한계</a>","children":[]},{"content":"<a href=\"05-appendix.html#/72\">G-2. AI 에이전트 — 프롬프트 여섯 요소</a>","children":[]},{"content":"<a href=\"05-appendix.html#/73\">G-2. AI 에이전트 — 프롬프트 패턴, 상황에 맞게 고름</a>","children":[]},{"content":"<a href=\"05-appendix.html#/74\">G-2. AI 에이전트 — 하네스 구성, 어디에 무엇을 두나</a>","children":[]},{"content":"<a href=\"05-appendix.html#/75\">G-2. AI 에이전트 — 검증 루프, 한 턴과 반복</a>","children":[]},{"content":"<a href=\"05-appendix.html#/76\">G-2. AI 에이전트 — 안전하게 맡기는 법, 되돌릴 길 먼저</a>","children":[]},{"content":"<a href=\"05-appendix.html#/77\">G-2. AI 에이전트 — DE 업무에서 에이전트를 쓰는 곳</a>","children":[]},{"content":"<a href=\"05-appendix.html#/78\">G-2. AI 에이전트 — 용어</a>","children":[]}]}]};
+  function firstHrefFromToc(node){
+    if (!node || !node.children || node.children.length === 0) return null;
+    for (const child of node.children) {
+      if (child && child.content && typeof child.content === 'string') {
+        const m = child.content.match(/href="([^"]+)"/);
+        if (m) return m[1];
+      }
+      const nested = firstHrefFromToc(child);
+      if (nested) return nested;
+    }
+    return null;
+  }
+  const AGENDA_MODE = 'chapter';
+  const AGENDA_LAST_CHAPTER = '05-appendix.html';
+  const AGENDA_COVER_ENABLED = true;
+  const nextUrl = firstHrefFromToc(_tocData);
+  // Agenda 진입 시 hash #/N 있으면 deck으로 자동 redirect (agenda 는 reveal.js 없으므로 hash 무의미)
+  try {
+    const _hashMatch = location.hash.match(/^#\/(\d+)$/);
+    if (_hashMatch && nextUrl) {
+      const _baseUrl = nextUrl.split('#')[0];
+      const _target = _baseUrl + '#/' + _hashMatch[1];
+      window.location.replace(m2NavWithSignal(_target, 'fwd=1'));
+      return;
+    }
+  } catch (_e) {}
+  // Issue89: capture phase — 일관성 (agenda는 reveal.js 미사용이라 hijack 우려는 적으나 동일 패턴 유지)
+  document.addEventListener('keydown', function(e){
+    // ← / ↑ (parent) → Cover (cover_enabled=true에 한함)
+    // Issue92_1: ⌘+← 는 Home fallback (sibling, no-op)으로 아래에서 처리되므로 제외
+    if (((e.key === 'ArrowLeft' || e.keyCode === 37) && !e.metaKey) ||
+        e.key === 'ArrowUp' || e.keyCode === 38) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (AGENDA_COVER_ENABLED) window.location.href = 'index.html?back=1';
+      return;
+    }
+    // → / ↓ (child) / Space → 첫 챕터/첫 H1 anchor
+    // Issue92_1: ⌘+→ 는 End fallback (sibling, no-op)으로 아래에서 처리되므로 제외
+    if (((e.key === 'ArrowRight' || e.keyCode === 39) && !e.metaKey) ||
+        e.key === 'ArrowDown' || e.keyCode === 40 ||
+        e.key === ' ' || e.keyCode === 32) {
+      if (nextUrl) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        // Issue110: hash 포함 URL(single 모드 'index.html#/2')에서도 ?fwd=1을 hash 앞에 안전 주입
+        window.location.href = m2NavWithSignal(nextUrl, 'fwd=1');
+      }
+      return;
+    }
+    // Issue114: ⇤ Home → Cover (parent fall-up, cover_enabled=true 한정) / ⇥ End → 첫 챕터 TOC (child fall-down)
+    // Issue92: ',' (Comma) / '.' (Period) fallback / Issue92_1: ⌘+← / ⌘+→ fallback 동일 처리
+    if (e.key === 'Home' || e.keyCode === 36 || e.code === 'Comma' ||
+        (e.metaKey && e.key === 'ArrowLeft')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (AGENDA_COVER_ENABLED) window.location.href = 'index.html?back=1';
+      return;
+    }
+    if (e.key === 'End' || e.keyCode === 35 || e.code === 'Period' ||
+        (e.metaKey && e.key === 'ArrowRight')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (nextUrl) window.location.href = m2NavWithSignal(nextUrl, 'fwd=1');
+      return;
+    }
+    // ⇞ PgUp → 자기 페이지 무시
+    if (e.key === 'PageUp' || e.keyCode === 33) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      return;
+    }
+    // ⇟ PgDown → 마지막 페이지
+    if (e.key === 'PageDown' || e.keyCode === 34) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (AGENDA_MODE === 'chapter' && AGENDA_LAST_CHAPTER) {
+        window.location.href = AGENDA_LAST_CHAPTER + '?last=1';
+      } else if (AGENDA_MODE === 'single') {
+        window.location.href = 'index.html?last=1';
+      }
+      return;
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>

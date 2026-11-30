@@ -1,0 +1,21 @@
+<!-- @meta
+description: lec_blue 미니 실습 슬라이드. 본문(_contents)과 같은 머리 구조 — 절 번호(head_num) + 코랄 막대 + 좌측 정렬 제목, 하단 꼬리말. 바깥 section 클래스(layout-exercise-small)는 유지.
+slots:
+  - title
+  - content
+  - head_left
+  - head_right
+  - head_num
+-->
+<section class="layout-exercise-small">
+  <div class="contents-header">
+    <span class="contents-num">{{head_num}}</span>
+    <h1 class="contents-title">{{title}}</h1>
+    <div class="contents-divider"></div>
+  </div>
+  <div class="contents-head-bar">
+    <div class="contents-head-left">{{head_left}}</div>
+    <div class="contents-head-right">{{head_right}}</div>
+  </div>
+  <div class="contents-body">{{content}}</div>
+</section>
