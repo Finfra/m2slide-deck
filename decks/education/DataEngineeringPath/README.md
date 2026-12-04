@@ -3,7 +3,7 @@
 * 저자: 남중구 (핀프라)
 * 카테고리: education
 * 요약: Hadoop·Spark 시대의 전통 ETL 에서 Kafka·Iceberg·Airflow 기반 모던 레이크하우스까지 이어지는 4일 28시간 강의 덱. 1~2일차는 개념·솔루션 소개, 3~4일차는 REST → Kafka → Iceberg 시나리오 구현(초기 이관 → HWM 증분 이관 + Airflow)이며, AI 코딩 도구(Claude)로 실습한다. 일차마다 흐름을 보여 주는 모션그래픽(mg) 장이 있다.
-* 공개 방식: 링크로만 여는 덱이다 — 갤러리(`docs/index.html`) 카드에는 올리지 않는다.
+* 공개 방식: 갤러리(`docs/index.html`) «교육·강의» 카드로 공개한다(2026.12.04 과정 종료·실습 인스턴스 제거 확인 뒤 등재, prj42a#Req13).
 
 ## 빌드
 
