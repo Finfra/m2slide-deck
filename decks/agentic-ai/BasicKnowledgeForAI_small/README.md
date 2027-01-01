@@ -21,6 +21,7 @@
 ## 구성
 
 * `markdown/` — 슬라이드 소스 (chapter mode — `AGENDA.md` + 챕터 `.md`)
+* `mg/` — 모션그래픽 3장 (`00-flow`·`01-markdown`·`02-path`, 원본 `mg/_src/`)
 * `_config.yml` — theme·layout 등 m2slide 설정
 * `Info.md` — 기획 메타 (청중·분량·빌드 옵션 등)
 

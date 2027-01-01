@@ -12,6 +12,11 @@
       if (s.indexOf('back=1') !== -1 || s.indexOf('fwd=1') !== -1 || s.indexOf('last=1') !== -1) {
         document.documentElement.classList.add('m2-cross-loading');
       }
+      // Issue482·483: PDF 캡처 판 표식 — m2slide.sh _pdf_export 가 ?m2_print=1 을 붙인다(판정 단일 지점).
+      //   CSS 는 html.m2-print 로 인쇄 전용 규칙을, mg_dispatch 는 같은 표식으로 끝 프레임을 고른다
+      if (/[?&]m2_print=1(&|$)/.test(s)) {
+        document.documentElement.classList.add('m2-print');
+      }
     } catch (e) {}
   </script>
   <script>
@@ -51,6 +56,197 @@
       ['mousedown', 'mouseup', 'auxclick'].forEach(function (t) { window.addEventListener(t, block, true); });
     })();
   </script>
+  <script data-m2-pip>
+(function () {
+var UNSUPPORTED_MSG = {"insecure":"항상 위 창(⌃⇧P)은 보안 주소에서만 열립니다 — 이 주소(http://<호스트명>)에서는 브라우저가 기능을 막습니다. http://localhost · http://127.0.0.1 · https · 파일(file://)로 여십시오.","browser":"항상 위 창(⌃⇧P)은 Chrome·Edge(Chromium) 전용입니다 — 이 브라우저(Firefox·Zen·Safari 등)에는 기능이 없습니다."};
+function isHotkey(e) {
+  return !!e && !e.repeat && !!e.ctrlKey && !!e.shiftKey && !e.altKey && !e.metaKey
+    && (e.key === 'P' || e.key === 'p' || e.code === 'KeyP');
+}
+function returnTarget(pos, curPath, oneBased) {
+  if (!pos || pos.h === null || pos.h === undefined) return null;
+  var h = pos.h, v = pos.v || 0;
+  if (pos.path === curPath) return { slide: [h, v] };
+  var off = oneBased ? 1 : 0;
+  return { href: pos.path + '#/' + (h + off) + (v ? '/' + (v + off) : '') };
+}
+function unsupportedReason(w) {
+  if (w.isSecureContext === false) return 'insecure';
+  if (!('documentPictureInPicture' in w)) return 'browser';
+  return null;
+}
+(function pipClient() {
+  function swallowHotkey(e) {
+    if (isHotkey(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }
+
+  // 발표자 노트 창 안 미리보기 덱(?receiver) — 단축키를 삼키기만 한다
+  if (/(^|[?&])receiver(=|&|$)/i.test(location.search)) {
+    document.addEventListener('keydown', swallowHotkey, true);
+    return;
+  }
+
+  var inPip = (function () {
+    try { return window.top !== window && window.top.__m2PipHost === true; } catch (_) { return false; }
+  })();
+
+  // PiP 안 iframe 의 덱 — 단축키는 PiP 창 닫기
+  if (inPip) {
+    // 위치를 메인 창에 계속 보고 — PiP 가 닫힐 땐 iframe 이 먼저 내려가 그 시점엔 읽을 수 없다(시험판 실측)
+    var report = function () {
+      try {
+        var R = window.Reveal;
+        var i = R && R.isReady && R.isReady() ? R.getIndices() : null;
+        window.top.__m2PipReport({ path: location.pathname, h: i ? i.h : null, v: i ? (i.v || 0) : 0 });
+      } catch (_) {}
+    };
+    var hookReveal = function () {
+      var R = window.Reveal;
+      if (R && R.on) { R.on('ready', report); R.on('slidechanged', report); }
+      report();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookReveal);
+    else hookReveal();
+    // 발표자 노트(S) 등 팝업은 PiP 창이 아니라 메인 탭에서 연다 — Edge 는 PiP 창발 팝업을
+    // 기본 브라우저로 넘겨 about:blank 만 뜨고 노트가 연결되지 않았다(시험판 실측)
+    var mainWin = window.top.__m2PipMain;
+    if (mainWin) {
+      window.open = function (url, name, features) { return mainWin.open(url, name, features); };
+    }
+    document.addEventListener('keydown', function (e) {
+      if (!isHotkey(e)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      window.top.close();
+    }, true);
+    return;
+  }
+
+  var pipWin = null, pipFrame = null, pending = false, notesWin = null;
+
+  function toast(msg) {
+    try {
+      var old = document.getElementById && document.getElementById('m2-pip-toast');
+      if (old && old.remove) old.remove();
+      var d = document.createElement('div');
+      d.id = 'm2-pip-toast';
+      d.setAttribute('role', 'alert');
+      d.textContent = msg;
+      d.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;'
+        + 'max-width:min(720px,90vw);padding:12px 18px;border-radius:10px;background:rgba(17,24,39,.92);color:#fff;'
+        + 'font:500 14px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;'
+        + 'box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none';
+      document.body.appendChild(d);
+      setTimeout(function () { if (d.remove) d.remove(); }, 6000);
+    } catch (_) {}
+  }
+
+  function parseNotes(data) {
+    if (typeof data !== 'string') return null;
+    try { var o = JSON.parse(data); return o && (o.namespace === 'reveal-notes' || o.method) ? o : null; } catch (_) { return null; }
+  }
+
+  // 메시지 중계 — 메인 탭에서 연 노트 창의 opener 는 메인 탭이다. PiP 가 열린 동안 노트 창 ↔ PiP iframe 덱을
+  // 메인 탭이 잇는다. capture 로 먼저 받아 메인 덱의 notes 플러그인이 같은 노트 창에 재연결하지 않게 막는다
+  window.addEventListener('message', function (e) {
+    if (!pipWin || !pipFrame) return;
+    var cw = null;
+    try { cw = pipFrame.contentWindow; } catch (_) {}
+    if (!cw || !parseNotes(e.data)) return;
+    if (e.source === cw) {
+      // iframe 덱이 노트 창 대신 메인 탭을 상대로 재연결한 경우(챕터 이동 후 heartbeat) → 노트 창으로
+      e.stopImmediatePropagation();
+      if (notesWin && !notesWin.closed) notesWin.postMessage(e.data, '*');
+      return;
+    }
+    if (e.source && e.source !== window) {
+      notesWin = e.source;
+      e.stopImmediatePropagation();
+      cw.postMessage(e.data, '*');
+    }
+  }, true);
+
+  // 노트 창 ⌃⇧P 가로채기 — document.write 가 리스너를 지우므로 쓰기가 끝난 다음 틱에 건다
+  function hookNotesWindow(w) {
+    if (!w) return;
+    setTimeout(function () {
+      try {
+        if (w.__m2PipHooked) return;
+        w.__m2PipHooked = true;
+        w.addEventListener('keydown', function (e) {
+          if (!isHotkey(e)) return;
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (pipWin) pipWin.close();      // 닫기는 제스처 없이 된다. 열기는 메인 탭·PiP 에서만
+        }, true);
+      } catch (_) {}
+    }, 0);
+  }
+  var origOpen = window.open;
+  window.open = function (url, name, features) {
+    var w = origOpen.call(window, url, name, features);
+    hookNotesWindow(w);
+    return w;
+  };
+
+  function oneBased() {
+    try { return !!window.Reveal.getConfig().hashOneBasedIndex; } catch (_) { return true; }
+  }
+
+  function openPip() {
+    var why = unsupportedReason(window);
+    if (why) { toast(UNSUPPORTED_MSG[why]); return; }
+    pending = true;
+    var req;
+    try { req = window.documentPictureInPicture.requestWindow({ width: 960, height: 540 }); }
+    catch (err) { pending = false; toast('항상 위 창을 열지 못했습니다: ' + err.message); return; }
+    Promise.resolve(req).then(function (w) {
+      pending = false;
+      pipWin = w;
+      var lastPos = null;
+      w.__m2PipHost = true;
+      w.__m2PipMain = window;
+      w.__m2PipReport = function (pos) { lastPos = pos; };
+      var d = w.document;
+      d.title = document.title;
+      var st = d.createElement('style');
+      st.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden}'
+        + 'iframe{border:0;width:100%;height:100%;display:block}';
+      d.head.appendChild(st);
+      var fr = d.createElement('iframe');
+      fr.allow = 'fullscreen; autoplay';
+      fr.src = location.href;
+      d.body.appendChild(fr);
+      pipFrame = fr;
+      fr.addEventListener('load', function () { try { fr.contentWindow.focus(); } catch (_) {} });
+      // 닫히면 메인 탭을 PiP 에서 마지막으로 보던 장으로 맞춘다
+      w.addEventListener('pagehide', function () {
+        pipWin = null; pipFrame = null;
+        var t = returnTarget(lastPos, location.pathname, oneBased());
+        if (!t) return;
+        if (t.slide) { if (window.Reveal) window.Reveal.slide(t.slide[0], t.slide[1]); }
+        else location.href = t.href;
+      });
+    }, function (err) {
+      pending = false; pipWin = null;
+      toast('항상 위 창을 열지 못했습니다: ' + (err && err.message ? err.message : err));
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!isHotkey(e)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (pending) return;
+    if (pipWin) { pipWin.close(); return; }
+    openPip();
+  }, true);
+
+  window.__m2Pip = {
+    isOpen: function () { return !!pipWin; },
+    win: function () { return pipWin; },
+    notes: function () { return notesWin; },
+  };
+})();
+})();
+</script>
   <script data-m2-notes-chapter-sync>
     (function () {
       var loc = window.location;
@@ -116,6 +312,24 @@
       var left = (m && m.breadcrumb && m.chapterNum) ? (m.chapterNum + ' › ' + num) : String(num);
       return [left, '/', Number(total) || 0];
     };
+    // Issue486: 쪽 번호는 슬라이드 밖 fixed 요소라 transform 배율을 안 받는다 — 그려진 슬라이드 배율
+    //   (Reveal.getScale)을 --m2-slide-scale 로 실어 공용 CSS 가 zoom 으로 함께 줄인다
+    (function () {
+      function sync() {
+        try {
+          var k = window.Reveal.getScale();
+          if (k > 0) document.documentElement.style.setProperty('--m2-slide-scale', String(k));
+        } catch (e) {}
+      }
+      if (typeof window.addEventListener !== 'function') return;
+      window.addEventListener('DOMContentLoaded', function () {
+        var R = window.Reveal;
+        if (!R || !R.on) return;
+        R.on('ready', sync);
+        R.on('resize', sync);
+        if (R.isReady && R.isReady()) sync();
+      });
+    })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/dist/reset.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/dist/reveal.css">
@@ -1500,8 +1714,8 @@ html.ratio-fill .agenda-frame {
 
   </style>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic+Coding&display=swap"/>
-  <link rel="stylesheet" href="css/custom.css?v=1796043257115">
-  <link rel="stylesheet" href="css/extra.css?v=1796043257115">
+  <link rel="stylesheet" href="css/custom.css?v=1798819816762">
+  <link rel="stylesheet" href="css/extra.css?v=1798819816762">
   <script>
     // Suppress specific SVG errors from Markmap/D3 to avoid noise in PDF generation
     (function() {
@@ -1726,6 +1940,8 @@ html.ratio-fill .agenda-frame {
   --content-padding: 1%;
   --title-contents-gap-pct: 30;
   --slide-ratio: 1.7778;
+  --m2-slide-w: 1920px;
+  --m2-slide-h: 1080px;
   --slide-outer-padding: 0px;
   --slide-inner-padding: 0px;
   --m2-card-columns: auto-fit;
@@ -4554,6 +4770,11 @@ GROUP BY word ORDER BY cnt DESC;   -- 단어 세기</code></pre>
       },
       timeline: {
         useMaxWidth: false
+      },
+      // Issue486: gantt 는 폭을 창 폭에서 재서(viewBox 0 0 <창폭> …) 작은 창에서 transform 축소와 겹쳐
+      //   두 번 줄어든다 — 논리 폭으로 고정해 창 크기와 무관하게 같은 그림을 그린다
+      gantt: {
+        useWidth: 1920
       }
     });
 

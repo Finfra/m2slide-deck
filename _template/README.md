@@ -17,7 +17,7 @@
 
 * `markdown/` — 슬라이드 소스 (`AGENDA.md` + 섹션 `.md` 또는 단일 `.md`)
 * `img/` — 이미지 자산 (`./img/...` 로 참조)
-* `_config.yml` — theme·layout 등 m2slide 설정
+* `_config.yml` — `m2slide_version`(필수)·theme·layout 등 m2slide 설정 (`./m2slide.sh --stamp-version <덱경로>` 로 버전 갱신 가능)
 
 ## 라이선스
 

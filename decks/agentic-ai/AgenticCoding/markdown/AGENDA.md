@@ -7,7 +7,6 @@ type: ppt
 instructor_name: 남중구 (핀프라)
 instructor_contact: nowage@gmail.com
 release_date: 2026-07-12
-version: v1.0
 ---
 
 ## [Agentic Coding — Part1](./01-part1.md)

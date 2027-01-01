@@ -4,3 +4,4 @@ toc_placeholder: true
 auto_layout_detect: true
 slide_ratio: "16:9"
 asset_mode: cdn
+m2slide_version: 0.9.0

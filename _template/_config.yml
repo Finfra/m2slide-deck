@@ -1,7 +1,11 @@
 # m2slide 덱 설정 예시 (필요한 키만 남기고 편집)
 # 전체 옵션: m2slide 저장소 _config.org.yml 참조
 
-theme: default                 # theme/{name}/ — 미설정 시 default
+# [필수] 이 덱이 맞춰 작성·검증된 m2slide 버전(3자리). 없으면 ./m2slide.sh 빌드 실패
+# 자동 갱신: ./m2slide.sh --stamp-version <덱경로>
+m2slide_version: 0.9.0
+
+theme: default                 # default | default_dark | default_lec | lec_ocean | lec_coral | video_teal
 theme_default_layout: contents # 슬라이드 기본 layout
 
 # markmap TOC 초기 펼침 깊이
@@ -10,4 +14,5 @@ markmap_depth: 2
 # cover 슬라이드 자동 주입 (메타는 슬라이드 소스 frontmatter 에서 채움)
 cover_enabled: false
 
-# palette: default             # default | warm | cool | mono
+# palette: default             # default | warm | cool | mono | office_rainbow
+# extra_css: css/deck.css      # 덱 전용 덧붙이기 CSS (_config.yml 기준 상대 경로, 테마 CSS 뒤에 로드)

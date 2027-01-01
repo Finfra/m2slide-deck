@@ -7,7 +7,6 @@ type: ppt
 instructor_name: 남중구 (핀프라)
 instructor_contact: nowage@gmail.com
 release_date: 2026-07-02
-version: v1.1
 source_pptx: Projects/_ppt/GenContentsProd_v1.0/GenContetntsProd_v1.0.pptx
 ---
 

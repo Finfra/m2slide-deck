@@ -166,11 +166,12 @@ html.print-pdf .reveal { background: var(--lb-bg); }
   box-sizing: border-box;
 }
 
-/* 번호 — 제목이 본문 밖으로 올라간 슬라이드(h3 등)는 .title[data-head-num] 으로 번호를 그린다 */
+/* 번호 — 제목이 본문 밖으로 올라간 슬라이드(h3 등)는 .title[data-head-num] 으로 번호를 그린다.
+   Issue494_5: 제목 상자는 인라인 흐름(block)을 유지한다 — flex 로 바꾸면 제목 안 <code>·이모지·<strong> 이
+   별개 flex 항목이 되어 두 덩이로 갈라지고 줄 간격이 겹쳤다. 번호는 ::before inline-block, 둘째 줄은 매달린 들여쓰기로 맞춘다 */
 .reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) > .title[data-head-num] {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.72em;                         /* 막대 → 제목 간격 — 고객본 비율(글자 높이의 약 0.97배) */
+  padding-left: 2.9em !important;
+  text-indent: -2.9em;
 }
 .reveal section:is(.layout-_contents, .layout-contents-full, .layout-contents, .layout-exercise, .layout-exercise-small, .layout-summary, .layout-closing) > .title[data-head-num]::before {
   content: attr(data-head-num) !important;
@@ -178,12 +179,16 @@ html.print-pdf .reveal { background: var(--lb-bg); }
   position: static !important;
   background: none !important;
   height: auto !important;
-  width: auto !important;
+  box-sizing: border-box;
+  width: 2.2em !important;             /* 번호 칸 — 둘째 줄 들여쓰기(2.9em)와 짝: 2.2em + 오른쪽 여백 0.7em */
+  margin-right: 0.7em;                 /* 막대 → 제목 간격 — 고객본 비율 유지 */
   color: var(--lb-blue);
   font-weight: 800;
   padding-right: 0.52em;               /* 번호 → 막대 간격 — 고객본 비율(글자 높이의 약 0.89배) */
   border-right: var(--lb-bar-width) solid var(--lb-coral);
   line-height: 1.1;
+  text-indent: 0;
+  vertical-align: baseline;
   /* 막대를 번호 위로 솟게 — 위 패딩만큼 막대(border)가 길어지고, 같은 값의 음수 margin 으로 글자 자리는 그대로 */
   padding-top: var(--lb-bar-rise);
   margin-top: calc(-1 * var(--lb-bar-rise));

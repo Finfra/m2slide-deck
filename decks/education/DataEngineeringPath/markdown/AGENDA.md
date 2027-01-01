@@ -4,7 +4,6 @@ cover_title: "Data Engineering Path\n전통 ETL 에서 모던 레이크하우스
 subtitle: Data Engineering Path · 시나리오 기반 4일 과정
 instructor_name: 남중구 (핀프라)
 lecture_date: 2026.12.01 ~ 12.04
-version: v2.2.1
 release_date: 2026-11-29
 date: 2026.12.01
 type: ppt

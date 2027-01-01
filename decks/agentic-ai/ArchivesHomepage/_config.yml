@@ -5,6 +5,7 @@ theme: default_lec
 theme_default_layout: contents
 head_left: d1        # 좌 = 현재 챕터(시작 · 1. 준비 · …)
 head_right: none
+extra_css: css/deck.css   # 덱 전용 덧붙이기 CSS — 테마 CSS 뒤에 로드 (_config.yml 기준 상대 경로)
 slide_ratio: "3:2"
 cover_enabled: true
 toc_card_mode: false
@@ -17,8 +18,4 @@ animation:
   default_transition: none
   default_transition_speed: fast
   default_background_transition: none
-style:
-  global:
-    # 덱 전용 CSS 주입 — theme/default_lec 무수정. 🚫 slide_css: 로 바꾸지 말 것(레이아웃·theme-img 유실 — 2.marketing 선례)
-    font_import:
-      - Projects_deck/decks/agentic-ai/ArchivesHomepage/css/deck.css
+m2slide_version: 0.9.0

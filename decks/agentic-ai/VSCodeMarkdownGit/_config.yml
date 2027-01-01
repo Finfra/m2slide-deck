@@ -4,3 +4,4 @@ slide_ratio: "4:3"
 cover_enabled: true
 toc_card_mode: false
 markmap_depth: 2
+m2slide_version: 0.9.0

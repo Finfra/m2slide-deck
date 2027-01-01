@@ -38,7 +38,7 @@ m2slide-deck/
    ```bash
    cp -R _template decks/tech/MyDeck
    ```
-3. `decks/<카테고리>/MyDeck/markdown/` 에 슬라이드 작성 + `README.md` 채우기
+3. `decks/<카테고리>/MyDeck/markdown/` 에 슬라이드 작성 + `README.md` 채우기 + `_config.yml` 의 `m2slide_version` 확인 (필수)
 4. 로컬 빌드로 확인
    ```bash
    # m2slide 저장소에서

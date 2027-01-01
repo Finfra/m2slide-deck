@@ -17,7 +17,7 @@
 
 * `VSCodeMarkdownGit.md` — 슬라이드 원고 (single mode, 덱 폴더 이름과 같은 파일명)
 * `img/` — 인포그래픽·도해 이미지 (`./img/...` 로 참조)
-* `mg/` — 챕터 오프닝 모션그래픽 3종 (`01-vscode`·`02-markdown`·`03-git`, 각 `scene.js`)
+* `mg/` — 모션그래픽 6종 (`01-vscode`·`02-markdown`·`03-git`·`04-flow`·`05-session`·`06-chain`, 각 `scene.js` · 원본 `mg/_src/`)
 * `_config.yml` — theme(`default_lec`)·4:3·layout 등 m2slide 설정
 
 ## 라이선스

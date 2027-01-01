@@ -17,6 +17,7 @@
 
 * `RamyeonCooking.md` — 슬라이드 소스 (single mode, `---` 구분)
 * `img/` — 이미지 자산
+* `mg/` — 모션그래픽 2장 (`00-flow`·`01-principles`, 원본 `mg/_src/`)
 * `_config.yml` — m2slide 설정
 
 ## 라이선스

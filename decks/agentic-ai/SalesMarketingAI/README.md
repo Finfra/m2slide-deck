@@ -17,7 +17,7 @@
 
 * `markdown/` — 슬라이드 소스 (`AGENDA.md` + `01-day1.md` ~ `06-day6.md`)
 * `img/` — 이미지 자산 (`./img/...` 로 참조)
-* `css/` — 이 덱의 토큰 CSS (`lec-tokens.css`). `_config.yml` 의 `font_import` 가 m2slide 루트 기준 경로로 가리킴
+* `css/` — 이 덱의 토큰 CSS (`lec-tokens.css`). `_config.yml` 의 `extra_css` 로 테마 CSS 뒤에 로드
 * `mg/` — 모션그래픽 7장. `mg/_src/` 가 원본(공통 도구 + 장면), `node mg/_src/compose.js` 로 `mg/NN-*/scene.js` 생성
 * `_config.yml` — theme(`default_lec`)·4:3·layout 등 m2slide 설정
 * `Info.md` — 기획 메모(주제·청중·학습 목표·재사용 기준)
