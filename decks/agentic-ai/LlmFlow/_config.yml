@@ -1,0 +1,17 @@
+theme: default_lec                  # 강의용 공식 테마 (cover/chapter/exercise/closing/summary layouts)
+theme_default_layout: contents      # 본문 슬라이드 기본 layout
+cover_enabled: true                 # 첫 슬라이드 위치에 cover 자동 주입
+cards_placeholder: false            # H1 챕터 타이틀 deck 처리 (false = 챕터 H1 슬라이드 제거)
+toc_card_mode: true                 # 챕터 toc-placeholder Map Slide를 markmap 대신 H2 카드 그리드로 렌더
+markmap_depth: 2                    # 목차 Markmap 초기 펼침 깊이
+chapter_markmap_depth: 3            # 챕터별 페이지 Markmap 펼침 깊이
+auto_layout_detect: true            # 슬라이드 내용 기반 layout 자동 감지
+nav_indicator: both                 # 네비게이션 표시 (both/diamond/page)
+slide_ratio: "16:9"                 # 16:9 와이드
+slide_outer_padding: 10px           # 슬라이드↔뷰포트 패딩
+deploy_formats: []                  # /deploy-docs 시 함께 빌드할 형식 ([epub, pdf, pptx])
+
+style:
+  theContents:
+    media_container_enlarge: fit      # 이미지/SVG/mermaid 크기 조절 (original/width/height/fit)
+m2slide_version: 0.9.0

@@ -1,0 +1,17 @@
+# Projects/fSnippetCliIntro/_config.yml
+
+theme: default_lec
+theme_default_layout: contents
+cover_enabled: true
+cover_layout: _cover
+markmap_depth: 2
+
+toc_placeholder: true
+cards_placeholder: false
+toc_card_mode: true      # 챕터 진입 Map Slide 를 markmap 대신 H1 카드 그리드로 렌더
+
+head_left: d1
+head_right: now
+
+asset_mode: cdn
+m2slide_version: 0.9.0
